@@ -398,6 +398,14 @@
   .achtoast .a-txt b{display:block; font-size:14px; color:#7a4b12; letter-spacing:.5px;}
   .achtoast .a-txt span{font-size:12px; color:#8a6f4f;}
   #achBadge{font-size:13px; background:rgba(255,255,255,.18); padding:3px 9px; border-radius:20px; color:#ffe9c9;}
+  .meadow-cell{width:40px;height:40px;font-size:24px;display:inline-flex;align-items:center;justify-content:center;border:1px dashed #b5d59a;background:#eef7e3;border-radius:8px;cursor:pointer;margin:1px;}
+  .meadow-cell.filled{border-style:solid;border-color:#7bc86b;background:#f4ffe9;}
+  .meadow-cell:hover{border-color:#5b8def;}
+  .meadow-pal{width:34px;height:34px;font-size:20px;display:inline-flex;align-items:center;justify-content:center;border:2px solid #d8b879;background:#fff7e6;border-radius:8px;cursor:pointer;}
+  .meadow-pal.on{border-color:#5b8def;background:#dff0ff;}
+  .nicktag{position:absolute; top:-16px; left:50%; transform:translateX(-50%); background:#fff; border:1px solid #c9a06a; border-radius:8px; padding:0 7px; font-size:11px; color:#3b2a1a; white-space:nowrap; pointer-events:none; z-index:6;}
+  .recipe-row{font-size:12px; color:#3b2a1a; background:#f7efdd; border-radius:8px; padding:4px 8px; margin:4px 0;}
+  .nickedit{position:absolute; top:-8px; right:-8px; font-size:11px; background:#fff; border:1px solid #c9a06a; border-radius:50%; width:22px; height:22px; cursor:pointer; line-height:1; z-index:6;}
 </style>
 </head>
 <body>
@@ -482,13 +490,14 @@
 <div id="pet" title="Bingo the farm dog - tap to pet him">🐕</div>
 <div id="magicFriend" title="Cappy the Capybara - he brings little surprises">🦫</div>
 <header>
-  <h1><span class="leaf">🐾</span> Chill Animal Cafe (ALPHA)</h1>
+  <h1 id="farmTitle"><span class="leaf">🐾</span> Chill Animal Cafe (ALPHA)</h1>
   <div style="display:flex;align-items:center;gap:10px">
     <span id="seasonBadge" title="">🌸</span>
     <span id="weatherBadge" title="">☀️</span>
     <div id="moneyBadge">💰 $0</div>
     <span id="achBadge" title="Achievements unlocked">🏆 0/0</span>
     <div style="text-align:right; font-size:12px; color:#ffe9c9" id="dayBadge">Day 1</div>
+    <button id="farmNameBtn" title="Name your farm" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="renameFarm()">🏷️</button>
     <button id="sndBtn" title="Farm sounds" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="toggleSound()">🔊</button>
     <button id="cheatBtn" title="∞ Money cheat (off)" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="toggleCheat()">∞</button>
     <button id="lbBtn" title="Valley Riches leaderboard" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="toggleLeaderboard()">🏆</button>
@@ -573,6 +582,26 @@
     <div class="section" id="trophySection">
       <h3>🏆 Achievements <span style="font-size:11px;color:#8a6f4f">milestones you've earned · progress bars show how close you are</span></h3>
       <div id="trophyShelf" style="text-align:center"></div>
+    </div>
+
+    <div class="section" id="mixSection">
+      <h3>🧪 Mixology Lab <span style="font-size:11px;color:#8a6f4f">your original café recipes</span></h3>
+      <div style="font-size:12px;color:#7c5a33;margin-bottom:6px">Pick <b>2-3 fruits</b> from the counter to invent a new drink. A brand-new combo becomes <b>your original recipe</b> — name it, it's worth more, and customers order it!</div>
+      <div id="mixChoices" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+      <div id="mixSel" style="font-size:13px;color:#3b2a1a;min-height:22px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="btn wood" id="mixBtn" onclick="inventDrink()">🪄 Invent Drink</button>
+        <button class="btn" onclick="mixClear()">↺ Clear</button>
+      </div>
+      <div id="mixRecipes"></div>
+    </div>
+
+    <div class="section" id="meadowSection">
+      <h3>🌾 Craft-a-Meadow <span style="font-size:11px;color:#8a6f4f">paint the farm → pretty-farm income bonus</span></h3>
+      <div id="meadowPalette" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px"></div>
+      <div id="meadowGrid" style="display:inline-block"></div>
+      <div style="font-size:12px;color:#7c5a33;margin-top:8px" id="meadowInfo"></div>
+      <div style="margin-top:6px"><button class="btn" onclick="meadowClear()">💨 Clear meadow</button></div>
     </div>
 
     <div class="section">
@@ -818,6 +847,10 @@ function newState(){
     harvests:0, catches:0, booksRead:0, plants:0, hatches:0, // 🏆 counters
     lastSeen:Date.now(), // 🛏️ for offline earnings
     streak:0, streakDay:0, // 🔥 daily login streak
+    farmName:'',      // 🏷️ name your farm
+    nicks:{},         // 🏷️ animal nicknames (by plot index)
+    recipes:{},       // 🍸 invented original café recipes
+    canvas:Array(24).fill(null), // 🌾 craft-a-meadow (6x4)
   };
 }
 
@@ -865,6 +898,8 @@ function render(){
           const p=document.createElement('div'); p.className='progress';
           const bar=document.createElement('i'); bar.style.width=(pct*100)+'%'; p.appendChild(bar); d.appendChild(p);
           if(plot.livestock.ready){ const pr=document.createElement('div'); pr.className='soil-emoji'; pr.textContent=A.produceEmoji; d.appendChild(pr);}
+          if(S.nicks && S.nicks[idx]){ const tag=document.createElement('div'); tag.className='nicktag'; tag.textContent=S.nicks[idx]; d.appendChild(tag); }
+          const rn=document.createElement('button'); rn.className='nickedit'; rn.textContent='🏷️'; rn.title='Nickname this animal'; rn.onclick=(e)=>{ e.stopPropagation(); renameAnimal(idx); }; d.appendChild(rn);
         }
       }
       else if(plot.crop && !plot.crop.ready){
@@ -941,6 +976,9 @@ function updateShopUI(){
   renderBookUI();
   renderScratchUI();
   renderTrophies();
+  renderFarmTitle();
+  renderMixLab();
+  renderMeadow();
   renderBag();
   renderLastRoll();
   renderCounter();
@@ -1626,6 +1664,100 @@ function showWelcomeBack(min, earn, streak){
   document.body.appendChild(ov);
 }
 function closeWelcome(){ const o=document.getElementById('welcomeOverlay'); if(o) o.remove(); }
+/* ============ CREATIVITY: name your farm & animals ============ */
+function renameFarm(){
+  const n=prompt('Name your farm:', S.farmName||'');
+  if(n===null) return;
+  S.farmName=n.trim(); render();
+}
+function renderFarmTitle(){
+  const h=document.getElementById('farmTitle');
+  if(h){ h.innerHTML = S.farmName
+    ? ('<span class="leaf">🐾</span> '+S.farmName+' <small style="font-weight:400;font-size:11px;color:#ffe9c9">(ALPHA)</small>')
+    : '<span class="leaf">🐾</span> Chill Animal Cafe (ALPHA)'; }
+  const sign=document.querySelector('#cafeStand .sign'); if(sign) sign.textContent = S.farmName || '🍓 Fruit Café';
+}
+function renameAnimal(idx){
+  const p=S.grid[idx]; if(!p||!p.livestock) return;
+  const cur=S.nicks[idx]||'';
+  const a=ANIMALS[p.livestock.type];
+  const n=prompt('Nickname this '+a.name+':', cur);
+  if(n===null) return;
+  if(n.trim()) S.nicks[idx]=n.trim(); else delete S.nicks[idx];
+  render();
+}
+/* ============ CREATIVITY: mixology lab ============ */
+function recipeMixMult(fr){ return fr.length>=3?1.6:1.2; }
+function recipeValue(r){ let s=0; r.fr.forEach(t=>s+=plainValue({kind:'crop',type:t,mut:null})); return Math.max(1,Math.round(s*recipeMixMult(r.fr)*1.5)); }
+function randRecipeName(sel){
+  const mono=['Twilight','Giggle','Cosmic','Daydream','Frosty','Ember','Whimsy','Sunset','Dizzy','Bubble','Zoom','Maple'];
+  return sel.map(t=>CROPS[t].name.split(' ')[0]).join('-')+'-'+mono[Math.floor(Math.random()*mono.length)];
+}
+function renderMixLab(){
+  const ch=document.getElementById('mixChoices'); if(!ch) return;
+  const avail={}; S.stock.forEach(it=>{ if(it.kind==='crop') avail[it.type]=(avail[it.type]||0)+1; });
+  const pool=Object.keys(avail);
+  const chosen={}; (S.mixSel||[]).forEach(t=>chosen[t]=(chosen[t]||0)+1);
+  ch.innerHTML='';
+  if(!pool.length){ ch.innerHTML='<span style="font-size:12px;color:#8a6f4f">Harvest some fruits onto the counter first!</span>'; }
+  pool.forEach(t=>{
+    const left=(avail[t]||0)-(chosen[t]||0);
+    const b=document.createElement('button'); b.className='btn';
+    b.textContent=CROPS[t].emoji[2]+' '+CROPS[t].name.slice(0,10);
+    b.disabled=(S.mixSel||[]).length>=3 || left<=0;
+    b.onclick=()=>{ (S.mixSel||[]).push(t); renderMixLab(); render(); };
+    ch.appendChild(b);
+  });
+  const selEl=document.getElementById('mixSel');
+  if(selEl) selEl.innerHTML = (S.mixSel||[]).length ? ('Selected: '+(S.mixSel||[]).map(t=>CROPS[t].emoji[2]).join(' ')+'  →  invent it!') : 'Select 2-3 fruits to invent a drink…';
+  const rl=document.getElementById('mixRecipes'); if(rl){
+    rl.innerHTML=''; const keys=Object.keys(S.recipes||{});
+    if(keys.length){ const head=document.createElement('div'); head.style.cssText='font-size:12px;color:#7c5a33;margin:4px 0'; head.textContent='🍸 Your original recipes — customers love these:'; rl.appendChild(head); }
+    keys.forEach(k=>{ const r=S.recipes[k]; const row=document.createElement('div'); row.className='recipe-row'; row.textContent='🍸 '+r.name+' — '+r.fr.map(t=>CROPS[t].emoji[2]+' '+CROPS[t].name).join(' + ')+' · served '+r.uses+'×'; rl.appendChild(row); });
+  }
+  const mixBtn=document.getElementById('mixBtn'); if(mixBtn) mixBtn.disabled=(S.mixSel||[]).length<2;
+}
+function mixClear(){ S.mixSel=[]; renderMixLab(); render(); }
+function inventDrink(){
+  const sel=(S.mixSel||[]).slice();
+  if(sel.length<2){ kNotify('Pick 2-3 fruits from the counter to invent a drink!'); return; }
+  const key=sel.slice().sort().join('|');
+  const orig=!!S.recipes[key];
+  sel.forEach(t=>{ const i=S.stock.findIndex(s=>s.kind==='crop'&&s.type===t); if(i>=0) S.stock.splice(i,1); });
+  let s=0; sel.forEach(t=>s+=plainValue({kind:'crop',type:t,mut:null}));
+  const pay=Math.max(1,Math.round(s*recipeMixMult(sel)*(orig?1.5:1)));
+  S.money+=pay; S.totalEarned+=pay;
+  if(!orig){
+    let name=prompt('Brand-new recipe! Give it a name:', randRecipeName(sel));
+    if(name===null||!name.trim()) name=randRecipeName(sel);
+    S.recipes[key]={name:name.trim(), fr:sel.slice().sort(), uses:1};
+    log('✨ You invented "'+S.recipes[key].name+'" — a brand-new café recipe! Customers will order it. +$'+pay);
+    confettiBurst('🍸✨🌸',14); sndJackpot();
+  } else {
+    S.recipes[key].uses++;
+    log('🍸 Your original "'+S.recipes[key].name+'" — served again for +$'+pay);
+  }
+  S.mixSel=[]; render();
+}
+/* ============ CREATIVITY: craft-a-meadow ============ */
+const MEADOW_W=6, MEADOW_H=4, MEADOW_PAL=['🌷','🌹','🌻','🌼','🌸','🌺','🍀','🌿','🍄','🦋'];
+let meadowPalette='🌻';
+function meadowFilled(){ return (S.canvas||[]).filter(v=>v).length; }
+function meadowBonusPct(){ return Math.round((S.canvas||[]).filter(v=>v).length*0.6); }
+function renderMeadow(){
+  const pl=document.getElementById('meadowPalette'); if(!pl) return;
+  pl.innerHTML=''; MEADOW_PAL.forEach(e=>{ const b=document.createElement('button'); b.className='meadow-pal'+(meadowPalette===e?' on':''); b.textContent=e; b.onclick=()=>{ meadowPalette=e; renderMeadow(); render(); }; pl.appendChild(b); });
+  const g=document.getElementById('meadowGrid'); if(!g) return;
+  g.innerHTML=''; const n=(S.canvas||[]).length;
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div'); c.className='meadow-cell'+(S.canvas[i]?' filled':''); c.textContent=S.canvas[i]||'';
+    c.onclick=()=>{ S.canvas[i]=(S.canvas[i]===meadowPalette? null : meadowPalette); renderMeadow(); render(); };
+    g.appendChild(c);
+  }
+  const inf=document.getElementById('meadowInfo');
+  if(inf) inf.textContent='🎨 Painted '+meadowFilled()+'/'+n+' tiles · pretty-farm income bonus +'+meadowBonusPct()+'%';
+}
+function meadowClear(){ S.canvas=Array(MEADOW_W*MEADOW_H).fill(null); renderMeadow(); render(); }
 /* ---- 🏆 Trophy Shelf ---- */
 const TROPHIES=[
   {key:'firstHarvest', name:'First Harvest', emoji:'🌾', desc:'Harvest your first crop', cur:s=>(s.harvests||0), need:1, check:s=>(s.harvests||0)>=1},
@@ -2012,6 +2144,11 @@ const SKIN_COLORS=['#f0c7a0','#e0b189','#c98d5e','#8a5a3a'];
 const SHIRT_COLORS=['#6aa7e8','#e86aa0','#6ae89a','#e8c26a','#9a6ae8','#6ae8e0','#e86a6a','#a06ae8'];
 
 function makeOrder(){
+  // sometimes a foodie orders one of YOUR invented recipes
+  if(Math.random()<0.12 && S.recipes && Object.keys(S.recipes).length){
+    const ks=Object.keys(S.recipes);
+    return {type:'recipe', key:ks[Math.floor(Math.random()*ks.length)]};
+  }
   if(Math.random()<0.3){
     // a salad order names the exact fruits it wants
     const all=Object.keys(CROPS);
@@ -2025,6 +2162,7 @@ function makeOrder(){
   return {type:'item', itemKind:it.kind, item:it.type};
 }
 function orderLabel(o){
+  if(o.type==='recipe'){ const r=S.recipes[o.key]; return r?(r.emoji||'🍸')+' '+r.name+' (your recipe)':'🍸 your recipe'; }
   if(o.type==='salad') return '🥗 Salad: '+o.recipe.map(t=>CROPS[t].emoji[2]).join(' + ');
   const emoji = o.itemKind==='produce' ? ANIMALS[o.item].produceEmoji : CROPS[o.item].emoji[2];
   const nm = o.itemKind==='produce' ? ANIMALS[o.item].produce : CROPS[o.item].name;
@@ -2089,7 +2227,7 @@ function plainValue(it){
   if(pmuts.includes('rainbow')) s=Math.round(s*4);
   return s;
 }
-function incomeMult(){ let m=1; if(S.hasOven) m*=1.25; if(S.hasPremium) m*=1.10; return m; }
+function incomeMult(){ let m=1; if(S.hasOven) m*=1.25; if(S.hasPremium) m*=1.10; if(S.canvas) m*=(1+0.006*(S.canvas.filter(v=>v).length)); return m; }
 function cafeValue(it){ return Math.round(plainValue(it)*CAFE_MARKUP*incomeMult()*(S.goldenHour?2:1)); }
 
 /* ---- LEVELS ---- */
@@ -2126,6 +2264,18 @@ function doBuy(cu){
     return; // stay at the stand until served (or they get bored)
   }
   let done=false, leave=1400;
+  // a customer ordered one of YOUR invented original recipes
+  if(o && o.type==='recipe'){
+    const r=S.recipes[o.key];
+    if(r && r.fr.every(t=>S.stock.some(s=>s.kind==='crop'&&s.type===t))){
+      r.fr.forEach(t=>{ const i=S.stock.findIndex(s=>s.kind==='crop'&&s.type===t); if(i>=0) S.stock.splice(i,1); });
+      const pay=Math.round(recipeValue(r)*ORDER_BONUS);
+      S.money+=pay; S.totalEarned+=pay;
+      setOrderTag(cu,'✓ Served '+r.name+'  +$'+pay);
+      log('🍸 A foodie ordered your original "'+r.name+'" — +$'+pay+'!');
+      gainXp(4); render(); done=true;
+    }
+  }
 
   // 1) fulfill a specific item order at bonus price
   if(o && o.type==='item'){
@@ -2817,6 +2967,10 @@ function load(){
     if(!S.lastSeen) S.lastSeen=Date.now();
     if(S.streak===undefined) S.streak=0;
     if(S.streakDay===undefined) S.streakDay=0;
+    if(S.farmName===undefined) S.farmName='';
+    if(!S.nicks || typeof S.nicks!=='object') S.nicks={};
+    if(!S.recipes || typeof S.recipes!=='object') S.recipes={};
+    if(!Array.isArray(S.canvas)) S.canvas=Array(24).fill(null);
     // old saves: the single Dragonfruit became East vs West (East keeps the crown)
     const drgRemap={dragonfruit:'eastdragon'}, fx=t=>drgRemap[t]||t;
     (S.grid||[]).forEach(p=>{ if(p.crop) p.crop.type=fx(p.crop.type); });
