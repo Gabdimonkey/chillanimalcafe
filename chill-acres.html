@@ -515,9 +515,11 @@
     <span id="weatherBadge" title="">☀️</span>
     <div id="moneyBadge">💰 $0</div>
     <span id="achBadge" title="Achievements unlocked">🏆 0/0</span>
+    <span id="worldBadge" title="New World voyages">🌊×0</span>
     <div style="text-align:right; font-size:12px; color:#ffe9c9" id="dayBadge">Day 1</div>
     <button id="farmNameBtn" title="Name your farm" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="renameFarm()">🏷️</button>
     <button id="jokeBtn" title="Need a laugh?" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="showJoke()">😂</button>
+    <button id="worldBtn" title="Sail to the New World (prestige: reset for a permanent +2% income)" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="sailNewWorld()">🛥️</button>
     <button id="sndBtn" title="Farm sounds" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="toggleSound()">🔊</button>
     <button id="cheatBtn" title="∞ Money cheat (off)" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="toggleCheat()">∞</button>
     <button id="lbBtn" title="Valley Riches leaderboard" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="toggleLeaderboard()">🏆</button>
@@ -878,6 +880,7 @@ function newState(){
     canvas:Array(24).fill(null), // 🌾 craft-a-meadow (6x4)
     theme:'classic', ownedThemes:['classic'], // 🎀 cosmetic themes
     petSkin:'dog', petSkins:['dog'],          // 🎀 pet skins
+    newWorlds:0,    // 🛥️ prestige: times you sailed to the New World (+2% income each)
   };
 }
 
@@ -993,6 +996,7 @@ function updateMoneyBadge(){
 function updateShopUI(){
   updateMoneyBadge();
   document.getElementById('dayBadge').textContent='Day '+S.day+' · Lv '+S.level;
+  const wb=document.getElementById('worldBadge'); if(wb){ wb.textContent='🌊×'+(S.newWorlds||0); wb.title='New World voyages · +'+((S.newWorlds||0)*2)+'% income'; }
   const xpN=xpNeeded(S.level);
   document.getElementById('dayBadge').title='XP: '+S.xp+'/'+xpN;
   const landBtn=document.getElementById('buyLandBtn');
@@ -1731,7 +1735,7 @@ function renameAnimal(idx){
 }
 /* ============ CREATIVITY: mixology lab ============ */
 function recipeMixMult(fr){ return fr.length>=3?1.6:1.2; }
-function recipeValue(r){ let s=0; r.fr.forEach(t=>s+=plainValue({kind:'crop',type:t,mut:null})); return Math.max(1,Math.round(s*recipeMixMult(r.fr)*1.5)); }
+function recipeValue(r){ let s=0; r.fr.forEach(t=>{ if(CROPS[t]) s+=plainValue({kind:'crop',type:t,mut:null}); }); return Math.max(1,Math.round(s*recipeMixMult(r.fr)*1.5)); }
 function randRecipeName(sel){
   const mono=['Twilight','Giggle','Cosmic','Daydream','Frosty','Ember','Whimsy','Sunset','Dizzy','Bubble','Zoom','Maple'];
   return sel.map(t=>CROPS[t].name.split(' ')[0]).join('-')+'-'+mono[Math.floor(Math.random()*mono.length)];
@@ -1756,7 +1760,7 @@ function renderMixLab(){
   const rl=document.getElementById('mixRecipes'); if(rl){
     rl.innerHTML=''; const keys=Object.keys(S.recipes||{});
     if(keys.length){ const head=document.createElement('div'); head.style.cssText='font-size:12px;color:#7c5a33;margin:4px 0'; head.textContent='🍸 Your original recipes — customers love these:'; rl.appendChild(head); }
-    keys.forEach(k=>{ const r=S.recipes[k]; const row=document.createElement('div'); row.className='recipe-row'; row.textContent='🍸 '+r.name+' — '+r.fr.map(t=>CROPS[t].emoji[2]+' '+CROPS[t].name).join(' + ')+' · served '+r.uses+'×'; rl.appendChild(row); });
+    keys.forEach(k=>{ const r=S.recipes[k]; const row=document.createElement('div'); row.className='recipe-row'; row.textContent='🍸 '+r.name+' — '+r.fr.map(t=> CROPS[t] ? (CROPS[t].emoji[2]+' '+CROPS[t].name) : '?').join(' + ')+' · served '+r.uses+'×'; rl.appendChild(row); });
   }
   const mixBtn=document.getElementById('mixBtn'); if(mixBtn) mixBtn.disabled=(S.mixSel||[]).length<2;
 }
@@ -2143,6 +2147,20 @@ function buyFertilizer(){ if(S.money<250||S.hasFertilizer)return; S.money-=250;S
 function buyHarvester(){ if(S.money<800||S.hasHarvester)return; S.money-=800;S.hasHarvester=true; log('🧑‍🌾 A Harvest Helper signs on — it gathers ripe crops & eggs for you.'); render();}
 function buyGuard(){ if(S.money<600||S.hasGuard)return; S.money-=600;S.hasGuard=true; log('👮 Your Security Guard is on duty — robbers won\'t get away now.'); render();}
 
+function sailNewWorld(){
+  if(!S) return;
+  if(!confirm("🛥️ Set sail for the NEW WORLD?\n\nThis restarts your farm — BUT you keep your farm name, invented recipes, achievements, cosmetics, and pet skins. Every voyage grants a permanent +2% income (you're on +"+((S.newWorlds||0)*2)+"% now).")) return;
+  const keep={};
+  ['farmName','nicks','recipes','theme','ownedThemes','petSkin','petSkins','trophies','cheatMoney'].forEach(k=>{ if(S[k]!==undefined) keep[k]=S[k]; });
+  keep.newWorlds=(S.newWorlds||0)+1;
+  try{ document.getElementById('gachaOverlay').classList.remove('on'); }catch(e){}
+  try{ closeScratch(); closeWelcome(); }catch(e){}
+  S=newState();
+  Object.assign(S, keep);
+  log('🛥️ You sailed to the NEW WORLD, voyage #'+S.newWorlds+'! Your farm is reborn with +'+(S.newWorlds*2)+'% permanent income.');
+  confettiBurst('🛥️🌊🌅✨',48); sndJackpot();
+  applyTheme(); render(); save();
+}
 function resetGame(){ if(!confirm('Start a fresh farm? All progress will be lost.'))return; localStorage.removeItem('chillacres'); S=newState(); S.grid=makeGrid(4); log('🏡 Fresh start. Happy farming!'); save(); render(); }
 
 function log(msg){
@@ -2375,7 +2393,7 @@ function plainValue(it){
   if(pmuts.includes('rainbow')) s=Math.round(s*4);
   return s;
 }
-function incomeMult(){ let m=1; if(S.hasOven) m*=1.25; if(S.hasPremium) m*=1.10; if(S.canvas) m*=(1+0.006*(S.canvas.filter(v=>v).length)); return m; }
+function incomeMult(){ let m=1; if(S.hasOven) m*=1.25; if(S.hasPremium) m*=1.10; if(S.canvas) m*=(1+0.006*(S.canvas.filter(v=>v).length)); if(S.newWorlds) m*=(1+0.02*S.newWorlds); return m; }
 function cafeValue(it){ return Math.round(plainValue(it)*CAFE_MARKUP*incomeMult()*(S.goldenHour?2:1)); }
 
 /* ---- LEVELS ---- */
@@ -3129,6 +3147,7 @@ function load(){
     if(!Array.isArray(S.ownedThemes)) S.ownedThemes=['classic'];
     if(S.petSkin===undefined) S.petSkin='dog';
     if(!Array.isArray(S.petSkins)) S.petSkins=['dog'];
+    if(S.newWorlds===undefined) S.newWorlds=0;
     // old saves: the single Dragonfruit became East vs West (East keeps the crown)
     const drgRemap={dragonfruit:'eastdragon'}, fx=t=>drgRemap[t]||t;
     (S.grid||[]).forEach(p=>{ if(p.crop) p.crop.type=fx(p.crop.type); });
