@@ -340,6 +340,14 @@
   #pond .plop{position:absolute; left:70px; top:14px; font-size:20px; opacity:0;}
   #pond.catch .plop{animation:plop .9s ease-out forwards;}
   @keyframes plop{0%{opacity:1; transform:translateY(0) scale(.6)}60%{opacity:1}100%{opacity:0; transform:translateY(-34px) scale(1.25)}}
+  #pond.reeling .bobber{transform:translateY(12px); animation:none;}   /* bobber dives = bite cue */
+  /* reel gauge: timing shot appears above the pond once the bobber dips */
+  #reelGauge{position:fixed; right:26px; bottom:142px; width:150px; height:16px; z-index:3; display:none; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:8px;}
+  #reelGauge.on{display:block;}
+  #reelGauge .rzone{position:absolute; top:0; height:100%; background:rgba(120,220,160,.5); border-radius:6px;}
+  #reelGauge .rmark{position:absolute; top:-5px; width:3px; height:26px; background:#ffe9c9; border-radius:2px; box-shadow:0 0 6px #ffd9a0;}
+  #reelGauge.rare .rzone{background:linear-gradient(90deg,#ff9a9e,#fad0c4,#fbc2eb,#a18cd1,#fad0c4,#ff9a9e); animation:zonePulse .5s ease-in-out infinite;}
+  @keyframes zonePulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.5)}}
   /* ---- pet dog ---- */
   #pet{position:fixed; z-index:3; font-size:40px; line-height:1; cursor:pointer; filter:drop-shadow(0 3px 3px rgba(0,0,0,.25)); user-select:none;}
   #pet:active{transform:scale(.92);}
@@ -412,12 +420,13 @@
   <div class="ctable" id="ctable1"><span class="dish">🍽️</span><i class="top"></i><i class="leg l"></i><i class="leg r"></i><i class="chair"></i><i class="chair2"></i></div>
   <div class="ctable" id="ctable2" style="display:none"><span class="dish">☕</span><i class="top"></i><i class="leg l"></i><i class="leg r"></i><i class="chair"></i><i class="chair2"></i></div>
 </div>
-<div id="pond" title="Tap to fish - it's your pond">
+<div id="pond" title="Tap to fish - wait for the bite, then tap when the marker's in the window">
   <div class="reed">🌾</div>
   <div class="water"></div>
   <div class="rod">🎣</div>
   <div class="bobber">🪱</div>
   <div class="plop">🐟</div>
+  <div id="reelGauge"><div class="rzone"></div><div class="rmark"></div></div>
 </div>
 <div id="pet" title="Bingo the farm dog - tap to pet him">🐕</div>
 <header>
@@ -581,6 +590,41 @@ const ANIMALS = {
   cow:    { name:'Cow',     emoji:'🐄', produce:'cheese',produceEmoji:'🧀', every:55, sell:11, cost:150, lvl:1 },
   goat:   { name:'Goat',    emoji:'🐐', produce:'goat cheese',produceEmoji:'🧀', every:40, sell:8, cost:140, lvl:2 },
   sheep:  { name:'Sheep',   emoji:'🐑', produce:'wool',produceEmoji:'🧶', every:75, sell:18, cost:350, lvl:3 },
+  // egg-exclusive critters (hatched from a Mystery Egg, never sold in the livestock shop)
+  wolf:       { name:'Wolf',        emoji:'🐺', produce:'howls', produceEmoji:'🌙', every:45, sell:16, cost:0, lvl:1, eggOnly:true, rr:'rare',     col:'#5b8def' },
+  spider:     { name:'Spider',      emoji:'🕷️', produce:'webs',  produceEmoji:'🕸️', every:30, sell:10, cost:0, lvl:1, eggOnly:true, rr:'common',   col:'#9aa5a0' },
+  dragon:     { name:'Dragon',      emoji:'🐉', produce:'gems',  produceEmoji:'💎', every:110, sell:95, cost:0, lvl:1, eggOnly:true, rr:'legendary',col:'#e0a45e' },
+  titandragon:{ name:'Titan Dragon',emoji:'🐲', produce:'titan gold',produceEmoji:'✨', every:160, sell:420, cost:0, lvl:1, eggOnly:true, rr:'mythic',  col:'#e05e9c' },
+  // Premium Monkey Egg line (the $100k top-tier egg — only via hatching)
+  monkeyworker:{ name:'Monkey Worker', emoji:'🐒',   produce:'bananas',      produceEmoji:'🍌', every:90,  sell:1500,  cost:0, lvl:1, eggOnly:true, rr:'epic',     col:'#a45ee0' },
+  monkeybaby:{   name:'Baby Monkey',   emoji:'🍼🐒', produce:'tiny bananas', produceEmoji:'🍌', every:55,  sell:600,   cost:0, lvl:1, eggOnly:true, rr:'rare',     col:'#8ec5f0' },
+  monkeyking:{   name:'Monkey King',    emoji:'🐵',   produce:'golden bananas',produceEmoji:'🍌', every:150, sell:9000,  cost:0, lvl:1, eggOnly:true, rr:'legendary',col:'#e0a45e' },
+  monkeytitan:{  name:'Monkey Titan',   emoji:'🦍',   produce:'titan bananas', produceEmoji:'🍌', every:240, sell:45000, cost:0, lvl:1, eggOnly:true, rr:'mythic',   col:'#e05e9c' },
+  monkeygod:{    name:'Monkey God',     emoji:'👑🐒', produce:'divine bananas',produceEmoji:'🍌', every:400, sell:250000,cost:0, lvl:1, eggOnly:true, rr:'mythic',   col:'#e05e9c' },
+  // LEGACY (no longer in the Monkey Egg odds, kept so old saves that hatched them render) — do not re-add to EGGS.monkey.odds
+  monkeyhear:{   name:'Hear-No-Evil',   emoji:'🙉',   produce:'muffled bananas',produceEmoji:'🍌', every:120, sell:4000, cost:0, lvl:1, eggOnly:true, rr:'epic', col:'#a45ee0' },
+  monkeysee:{    name:'See-No-Evil',    emoji:'🙈',   produce:'hidden bananas', produceEmoji:'🍌', every:120, sell:4000, cost:0, lvl:1, eggOnly:true, rr:'epic', col:'#a45ee0' },
+  monkeyspeak:{  name:'Speak-No-Evil',  emoji:'🙊',   produce:'quiet bananas',  produceEmoji:'🍌', every:120, sell:4000, cost:0, lvl:1, eggOnly:true, rr:'epic', col:'#a45ee0' },
+};
+// EGGS: buy → incubate on an empty plot → tap to hatch. Odds ordered highest→lowest.
+// Creature STATS live in ANIMALS (eggOnly:true) — don't duplicate them here.
+const EGGS={
+  mystery:{ name:'Mystery Egg', emoji:'🥚', cost:100, hatch:40000,
+    odds:[
+      {t:'chicken',    w:40},
+      {t:'spider',     w:30},
+      {t:'wolf',       w:20},
+      {t:'dragon',     w: 9},
+      {t:'titandragon',w: 1},
+    ] },
+  monkey:{ name:'Monkey Egg', emoji:'🥚💎', cost:100000, hatch:90000, // premium $100k egg
+    odds:[
+      {t:'monkeyworker',w:48},
+      {t:'monkeybaby',  w:34},
+      {t:'monkeyking',  w:12},
+      {t:'monkeytitan', w: 5},
+      {t:'monkeygod',   w: 1},
+    ] },
 };
 // Rarity tiers: label, color stamp, and weight used by the NPC seed roll.
 const RARITIES = {
@@ -597,7 +641,8 @@ const ROLL_COST=25;
 const INIT_GRID=4; // 4x4
 
 let S = null; // state
-let interval; // game tick
+let interval, banned=false; // game tick (+banned flag flips on fishbait)
+let ivMoveV=null, ivPet=null, ivChat=null, ivCust=null; // captured init intervals (cleared on ban)
 
 function newState(){
   return {
@@ -631,6 +676,10 @@ function newState(){
     nextRestock:Date.now()+1000,
     shopCd:0,
     mythicUnlocked:false,
+    pendingSeed:null,
+    pendingAnimal:null,
+    pendingEgg:null,
+    rareFish:0,   // rainbow octo catches (fishing minigame)
   };
 }
 
@@ -664,11 +713,21 @@ function render(){
     if(!plot.locked) d.addEventListener('click',()=>plotClick(idx));
       if(plot.livestock){
         const A=ANIMALS[plot.livestock.type];
-        const pct=Math.min(1,(Date.now()-plot.livestock.started)/plot.livestock.grew);
-        const c=document.createElement('div'); c.className='crop'; c.textContent=A.emoji; d.appendChild(c);
-        const p=document.createElement('div'); p.className='progress';
-        const bar=document.createElement('i'); bar.style.width=(pct*100)+'%'; p.appendChild(bar); d.appendChild(p);
-        if(plot.livestock.ready){ const pr=document.createElement('div'); pr.className='soil-emoji'; pr.textContent=A.produceEmoji; d.appendChild(pr);}
+        if(plot.livestock.type==='egg'){
+          // incubating egg (Mystery or premium Monkey)
+          const E=EGGS[plot.livestock.egg||'mystery'];
+          const pct=Math.min(1,(Date.now()-plot.livestock.started)/plot.livestock.grew);
+          const c=document.createElement('div'); c.className='crop'+(plot.livestock.ready?' grow':''); c.textContent=plot.livestock.ready?E.emoji+'✨':E.emoji; d.appendChild(c);
+          const p=document.createElement('div'); p.className='progress';
+          const bar=document.createElement('i'); bar.style.width=(pct*100)+'%'; p.appendChild(bar); d.appendChild(p);
+          if(plot.livestock.ready){ const h=document.createElement('div'); h.className='soil-emoji'; h.textContent='🔅 tap to hatch'; d.appendChild(h); }
+        } else {
+          const pct=Math.min(1,(Date.now()-plot.livestock.started)/plot.livestock.grew);
+          const c=document.createElement('div'); c.className='crop'; c.textContent=A.emoji; d.appendChild(c);
+          const p=document.createElement('div'); p.className='progress';
+          const bar=document.createElement('i'); bar.style.width=(pct*100)+'%'; p.appendChild(bar); d.appendChild(p);
+          if(plot.livestock.ready){ const pr=document.createElement('div'); pr.className='soil-emoji'; pr.textContent=A.produceEmoji; d.appendChild(pr);}
+        }
       }
       else if(plot.crop && !plot.crop.ready){
       const pct=Math.min(1,(Date.now()-plot.crop.started)/ effGrow(plot));
@@ -753,6 +812,11 @@ function plotClick(idx){
   const plot=S.grid[idx];
   if(plot.locked) return;
   if(plot.livestock){
+    if(plot.livestock.type==='egg'){
+      if(plot.livestock.ready) hatch(idx);
+      else log('🥚 still incubating… give it a little time.');
+      return;
+    }
     if(plot.livestock.ready) collect(idx);
     else log('🐾 '+ANIMALS[plot.livestock.type].name+' is working on '+ANIMALS[plot.livestock.type].produce+'…');
     return;
@@ -771,6 +835,7 @@ function plotClick(idx){
     harvest(idx); return;
   }
   // empty plot
+  if(S.pendingEgg){ placeEgg(idx); return; }
   if(S.pendingAnimal){ placeAnimal(idx); return; }
   plant(idx);
 }
@@ -1074,10 +1139,120 @@ function renderBag(){
   });
 }
 
+function headEggItem(id){
+  const def=EGGS[id]; if(!def) return null;
+  const it=document.createElement('div'); it.className='item';
+  const isBoss=id==='monkey';
+  const odds=def.odds.map(e=>ANIMALS[e.t].emoji+' '+e.w+'%').join(' · ');
+  it.innerHTML='<div class="info"><b>'+def.emoji+' '+def.name+'</b>'
+    +(isBoss?'<span class="rarity-badge" style="background:#e05e9c">TOP TIER</span>':'')
+    +'<small>hatches a random critter: '+odds+'</small></div>'
+    +'<button class="btn" onclick="buyEgg(\''+id+'\')">$'+def.cost+'</button>';
+  return it;
+}
+function buyEgg(id){
+  const def=EGGS[id]; if(!def) return;
+  if(S.money<def.cost){ log('💸 Not enough money for a '+def.name+'.'); return; }
+  S.money-=def.cost;
+  S.pendingEgg=id; S.pendingAnimal=null; S.pendingSeed=null;
+  log('🥚 Bought a '+def.name+'! Click an empty plot to incubate it.');
+  render();
+}
+function placeEgg(idx){
+  const plot=S.grid[idx];
+  const key=S.pendingEgg||'mystery';
+  const def=EGGS[key];
+  S.pendingEgg=null; S.pendingAnimal=null; S.pendingSeed=null;
+  plot.livestock={type:'egg', egg:key, started:Date.now(), grew:def.hatch, ready:false};
+  log('🥚 The '+def.name+' is incubating… tap it when it glows to hatch!');
+  render();
+}
+function hatch(idx){
+  const plot=S.grid[idx];
+  if(!plot.livestock || plot.livestock.type!=='egg') return;
+  const def=EGGS[plot.livestock.egg||'mystery'];
+  if(banned) return;
+  // roll this egg's odds
+  let tot=def.odds.reduce((s,e)=>s+e.w,0), r=Math.random()*tot, pick=def.odds[0];
+  for(const e of def.odds){ if((r-=e.w)<0){ pick=e; break; } }
+  // 🍼 Baby Monkey gives you a choice first
+  if(pick.t==='monkeybaby'){ showBabyChoice(idx); return; }
+  finishHatch(idx, pick.t);
+}
+function finishHatch(idx, type){
+  const plot=S.grid[idx];
+  const a=ANIMALS[type];
+  // juicy reveal; legendary/mythic → full burst + jackpot
+  const rare = a.rr==='legendary' || a.rr==='mythic';
+  const fl=document.getElementById('rarityFlash');
+  if(fl){ fl.style.setProperty('--burst', a.col); fl.classList.add('on'); setTimeout(()=>fl.classList.remove('on'),800); }
+  if(rare){ sndJackpot(); } else { tone(330,660,0.22,0.1,'sine'); }
+  // creature pops out onto the plot
+  const plotEls=document.querySelectorAll('.plot');
+  if(plotEls[idx]){ const pop=document.createElement('div'); pop.className='float'; pop.textContent=(rare?'★ ':'')+a.emoji+'!'; plotEls[idx].appendChild(pop); setTimeout(()=>pop.remove(),1300); }
+  plot.livestock={type:type, started:Date.now(), grew:a.every*1000, ready:false};
+  log('🥚 It hatched '+(rare?'★ ':'')+a.emoji+' '+a.name+'! It makes '+a.produce+' every '+a.every+'s.');
+  render();
+}
+function showBabyChoice(idx){
+  const ov=document.createElement('div');
+  ov.id='babyChoice';
+  ov.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(40,20,5,.55);display:flex;align-items:center;justify-content:center;';
+  const card=document.createElement('div');
+  card.style.cssText='background:#fff7e6;border:3px solid #a06a3f;border-radius:18px;padding:22px 26px;max-width:330px;text-align:center;font-family:inherit;color:#3b2a1a;box-shadow:0 10px 40px rgba(0,0,0,.4);';
+  card.innerHTML=
+    '<div style="font-size:38px">🍼🐒</div>'+
+    '<div style="font-size:17px;font-weight:800;margin:6px 0 2px">A Baby Monkey hatched!</div>'+
+    '<div style="font-size:13px;color:#7c5a33;margin-bottom:14px">Whatcha wanna do with the lil fella?</div>'+
+    '<button class="btn" style="display:block;width:100%;margin:6px 0" onclick="babyChoicePick(\''+idx+'\',\'work\')">🛠️ Put it to work</button>'+
+    '<button class="btn" style="display:block;width:100%;margin:6px 0" onclick="babyChoicePick(\''+idx+'\',\'raise\')">🍼 Raise it</button>'+
+    '<button class="btn" style="display:block;width:100%;margin:6px 0;background:#e05e5e" onclick="babyChoicePick(\''+idx+'\',\'bait\')">🪝 Use as fishbait</button>';
+  ov.appendChild(card);
+  document.body.appendChild(ov);
+}
+function babyChoicePick(idx, act){
+  const ov=document.getElementById('babyChoice'); if(ov) ov.remove();
+  if(act==='work') finishHatch(idx,'monkeyworker');
+  else if(act==='raise') finishHatch(idx,'monkeybaby');
+  else crashBan();
+}
+function crashBan(){
+  if(banned) return; banned=true;
+  // kill the game dead — main tick + every background animator
+  if(interval){ clearInterval(interval); interval=null; }
+  if(ivMoveV) clearInterval(ivMoveV);
+  if(ivPet) clearInterval(ivPet);
+  if(ivChat) clearInterval(ivChat);
+  if(ivCust) clearInterval(ivCust);
+  try{ if(reelTimer) clearInterval(reelTimer); if(reelMissTimer) clearTimeout(reelMissTimer); }catch(e){}
+  stopMusic(); // hush the chill
+  try{ localStorage.removeItem('chillacres'); }catch(e){} // you're banned — fresh start
+  // harsh crash noise
+  try{ tone(90,40,0.9,0.3,'sawtooth'); if(sndJackpot){} }catch(e){}
+  // full-screen glitchy CRASH + BANNED
+  const st=document.createElement('style');
+  st.textContent='@keyframes banshake{0%,100%{transform:translate(0)}20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-6px)}60%{transform:translate(-6px,-4px)}80%{transform:translate(8px,5px)}}'+
+    '@keyframes banglitch{0%,92%,100%{opacity:1;filter:none}94%{opacity:.4;filter:hue-rotate(120deg) invert(1)}96%{opacity:.9;filter:blur(3px)}98%{opacity:.3;filter:invert(1)}}';
+  document.head.appendChild(st);
+  const sc=document.createElement('div');
+  sc.id='crashScreen';
+  sc.style.cssText='position:fixed;inset:0;z-index:999;background:#05030a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#ff5470;animation:banishake .5s linear 2, banglitch 1.6s steps(2) 1;';
+  sc.innerHTML=
+    '<div style="font-size:20px;color:#9ff;letter-spacing:8px;margin-bottom:8px">💀 SYSTEM CRASH</div>'+
+    '<div style="font-size:52px;font-weight:900;text-shadow:0 0 18px #ff5470">BANNED</div>'+
+    '<div style="font-size:15px;color:#ccc;margin:10px 24px 4px">for animal cruelty.<br>You tried to use a 🍼🐒 as fishbait.</div>'+
+    '<div style="font-size:12px;color:#777;margin-bottom:18px">save wiped · farm confiscated · monkey justice served</div>'+
+    '<button class="btn" onclick="location.reload()" style="padding:10px 22px">Start a new farm</button>';
+  document.body.appendChild(sc);
+}
+
 function renderLivestock(){
   const el=document.getElementById('livestockList'); if(!el) return; el.innerHTML='';
+  // EGG purchases (gacha gambles: hatch onto an empty plot) — premium first
+  Object.keys(EGGS).forEach(id=>{ const e=headEggItem(id); if(e) el.appendChild(e); });
   Object.keys(ANIMALS).forEach(k=>{
     const a=ANIMALS[k], need=a.lvl||1;
+    if(a.eggOnly) return; // these only come from hatching an egg, not the shop
     const locked=S.level<need;
     const it=document.createElement('div'); it.className='item';
     const badge = locked
@@ -1218,6 +1393,7 @@ function log(msg){
 
 /* ===================== GAME LOOP ===================== */
 function tick(){
+  if(banned) return; // game crashed after the fishbait incident
   const now=Date.now();
   // day advancing
   const newDay=Math.floor((now-S.dayStart)/(60000))+1; // day per minute
@@ -1239,7 +1415,7 @@ function tick(){
     if(plot.livestock && !plot.livestock.ready){
       if(now - plot.livestock.started >= plot.livestock.grew){
         plot.livestock.ready=true;
-        if(S.hasHarvester){ collectQuick(plot); }
+        if(S.hasHarvester && plot.livestock.type!=='egg'){ collectQuick(plot); } // eggs: player taps to hatch
       }
     }
   });
@@ -1268,6 +1444,7 @@ function harvestQuick(plot){
 
 function collectQuick(plot){
   const a=plot.livestock;
+  if(!a || a.type==='egg') return;
   S.stock.push({kind:'produce', type:a.type});
   log('🤖 Harvest Helper collected '+ANIMALS[a.type].produce+' for the café.');
   a.started=Date.now();
@@ -1997,35 +2174,94 @@ function floatText(el,text){
   el.appendChild(f); setTimeout(()=>f.remove(),1300);
 }
 
-/* ===================== POND FISHING ===================== */
-const FISH_LIST=['🐟','🐠','🦐','🐡','🐙'];
-let fishing=false, fishCd=0;
-function fish(){
-  const now=Date.now();
-  if(fishing) return;
-  const p=document.getElementById('pond');
-  if(!p) return;
+/* ===================== POND FISHING (timing minigame) ===================== */
+// Tap the pond to cast. The bobber dives with a bite, then a reel gauge sweeps
+// ONCE — tap it when the marker is inside the glowing window. Tighter + faster
+// windows mean rarer fish, up to a rainbow octo jackpot.
+const FISH=[
+  {e:'🐟',name:'tilapia',      zone:.55, sweep:3200, w:55, payMin:8,  payMax:18 },
+  {e:'🐠',name:'golden perch', zone:.40, sweep:2900, w:27, payMin:20, payMax:38 },
+  {e:'🦐',name:'prawn',        zone:.28, sweep:2600, w:12, payMin:45, payMax:75 },
+  {e:'🐡',name:'puffer',       zone:.17, sweep:2350, w: 4, payMin:110,payMax:180 },
+  {e:'🐙',name:'rainbow octo', zone:.08, sweep:1950, w: 2, payMin:280,payMax:520 },
+];
+let fishing=false, biting=false, fishTarget=null, reel=null, fishCd=0, reelTimer=null, reelMissTimer=null;
+function fishPond(){
+  const now=Date.now(), p=document.getElementById('pond'); if(!p) return;
+  if(reel){ tryReel(); return; }          // mid-gauge: THIS is the timing shot
+  if(fishing){ floatText(p,'wait for the bite…'); return; }
   if(now<fishCd){ floatText(p,'still rippling…'); return; }
   fishing=true;
+  pickFish();
   p.classList.add('fishing');
-  setTimeout(()=>{
-    fishing=false;
-    p.classList.remove('fishing');
-    if(Math.random()<0.7){
-      const f=FISH_LIST[Math.floor(Math.random()*FISH_LIST.length)];
-      const pay=3+Math.floor(Math.random()*10);
-      S.money+=pay; S.totalEarned+=pay;
-      p.classList.add('catch');
-      floatText(p,f+' +$'+pay);
-      log('🎣 You reeled in a '+f+' — the café buys it for $'+pay+'.');
-      setTimeout(()=>p.classList.remove('catch'),1000);
-    } else {
-      floatText(p,'splash… got away!');
-      log('🎣 Splash! That one wriggled free.');
-    }
-    fishCd=Date.now()+6000;
-    render();
-  },2200);
+  floatText(p,'🎣 plop… wait for a bite');
+  setTimeout(()=>bite(), 1400+Math.random()*1800);
+}
+function pickFish(){
+  let tot=FISH.reduce((a,f)=>a+f.w,0), r=Math.random()*tot;
+  for(const f of FISH){ if((r-=f.w)<0){ fishTarget=f; return; } }
+  fishTarget=FISH[0];
+}
+function bite(){
+  if(!fishing) return;
+  const p=document.getElementById('pond');
+  biting=true; p.classList.add('reeling');
+  floatText(p,'! REEL IT IN');
+  tone(320,660,0.12,0.10,'sine');
+  startReel();
+  reelMissTimer=setTimeout(()=>{ if(reel) endFish(null,'it swam off…'); }, fishTarget.sweep+250);
+}
+function startReel(){
+  const g=document.getElementById('reelGauge'); if(!g) return;
+  const f=fishTarget, W=g.clientWidth||150;
+  const zc=0.15+Math.random()*0.7, zw=f.zone;
+  reel={ t0:Date.now(), dur:f.sweep, W, zc, zw };
+  const zone=g.querySelector('.rzone'), mark=g.querySelector('.rmark');
+  zone.style.left=(zc-zw/2)*W+'px'; zone.style.width=(zw*W)+'px';
+  g.classList.toggle('rare', f.zone<=0.08);
+  g.classList.add('on'); mark.style.left='0px';
+  if(reelTimer) clearInterval(reelTimer);
+  reelTimer=setInterval(()=>{
+    if(!reel){ clearInterval(reelTimer); return; }
+    const x=(Date.now()-reel.t0)/reel.dur;
+    if(x>1){ endFish(null,'it swam off…'); return; }
+    mark.style.left=(x*reel.W)+'px';
+  },30);
+}
+function tryReel(){
+  if(!reel) return;
+  const now=Date.now();
+  if(now-reel.t0>reel.dur){ endFish(null,'it swam off…'); return; }
+  const mpx=(now-reel.t0)/reel.dur*reel.W;
+  const center=reel.zc*reel.W, half=reel.zw*reel.W/2;
+  if(Math.abs(mpx-center)<=half) endFish(fishTarget);
+  else endFish(null,'splash — it got away!');
+}
+function endFish(f,missMsg){
+  const p=document.getElementById('pond');
+  if(reelTimer){ clearInterval(reelTimer); reelTimer=null; }
+  if(reelMissTimer){ clearTimeout(reelMissTimer); reelMissTimer=null; }
+  fishing=false; biting=false; reel=null;
+  p.classList.remove('fishing','reeling');
+  const g=document.getElementById('reelGauge'); if(g) g.classList.remove('on','rare');
+  if(f){ // caught!
+    const pay=f.payMin+Math.floor(Math.random()*(f.payMax-f.payMin+1));
+    S.money+=pay; S.totalEarned+=pay;
+    if(f.zone<=0.08) S.rareFish=(S.rareFish||0)+1;
+    const pl=document.querySelector('#pond .plop'); if(pl) pl.textContent=f.e;
+    p.classList.add('catch');
+    setTimeout(()=>{ p.classList.remove('catch'); const q=document.querySelector('#pond .plop'); if(q) q.textContent='🐟'; },1100);
+    const star=f.zone<=0.08?' ★RARE!':'';
+    floatText(p,f.e+' +$'+pay+star);
+    log('🎣 You landed a '+f.e+' '+f.name+' — the café pays $'+pay+(f.zone<=0.08&&S.rareFish>1?(' (rare catch #'+S.rareFish+'!)'):'')+'.');
+    if(f.zone<=0.08){ sndJackpot(); } else { tone(660,990,0.18,0.10,'sine'); }
+  } else { // missed
+    floatText(p,missMsg||'splash — got away!');
+    log('🎣 Splash! that one wriggled free.');
+    tone(300,120,0.2,0.08,'sine');
+  }
+  fishCd=Date.now()+3500;
+  render();
 }
 
 /* ===================== SAVE/LOAD ===================== */
@@ -2047,6 +2283,8 @@ function load(){
     if(S.nextRestock===undefined) S.nextRestock=Date.now()+1000;
     if(S.shopCd===undefined) S.shopCd=0;
     if(S.mythicUnlocked===undefined) S.mythicUnlocked=false;
+    if(S.rareFish===undefined) S.rareFish=0;
+    if(S.pendingEgg===undefined) S.pendingEgg=null;
     // old saves: the single Dragonfruit became East vs West (East keeps the crown)
     const drgRemap={dragonfruit:'eastdragon'}, fx=t=>drgRemap[t]||t;
     (S.grid||[]).forEach(p=>{ if(p.crop) p.crop.type=fx(p.crop.type); });
@@ -2070,20 +2308,21 @@ function load(){
   }
   // wire land button (uses function) & pending seed click
   document.getElementById('buyLandBtn').onclick=buyLand;
+  const pondEl=document.getElementById('pond'); if(pondEl) pondEl.onclick=fishPond;
   initVisitors();
-  setInterval(moveVisitors, 950);
+  ivMoveV=setInterval(moveVisitors, 950);
   initPet();
-  setInterval(movePet, 900);
+  ivPet=setInterval(movePet, 900);
   renderWeather();
   renderSeason();
   renderDragonTheme();
   const sb=document.getElementById('sndBtn'); if(sb) sb.textContent=soundOn?'🔊':'🔇';
   const kickoff=function(){ if(soundOn && S && S.sound!==false) startMusic(); document.removeEventListener('pointerdown', kickoff); };
   document.addEventListener('pointerdown', kickoff);
-  setInterval(visitorChatter, 17000);
+  ivChat=setInterval(visitorChatter, 17000);
   nextRobbery=Date.now()+8000; // first robber may show up after ~8s
   nextCustomer=Date.now()+6000; // a customer arrives shortly
-  setInterval(stepCustomer, 70);
+  ivCust=setInterval(stepCustomer, 70);
   tick();
   interval=setInterval(tick,500);
 })();
