@@ -671,6 +671,13 @@ const CROPS = {
   prismfruit:{ name:'Prism Bloom',    emoji:['🌱','🌿','🌈'], grow:140, sell:500000,  cost:0, rarity:'mega'},
   unifruit:  { name:'Unicorn Fruit',  emoji:['🌱','🌿','🦄'], grow:160, sell:800000,  cost:0, rarity:'mega'},
   megadragon:{ name:'Mega Dragon Fruit',emoji:['🌱','🌿','🐉'],grow:170, sell:1500000, cost:0, rarity:'mega'},
+  // ---- 🍇 One Piece Devil Fruits (goooo to the sea of the calm! fruit of the sea) ----
+  hie:     { name:'Ice-Ice Berry',   emoji:['🌱','🌿','🧊'], grow:95,  sell:140,    cost:90,    rarity:'epic'     },
+  hana:    { name:'Flower-Flower Berry',emoji:['🌱','🌿','💮'], grow:100, sell:150,    cost:95,    rarity:'epic'     },
+  pika:    { name:'Glint-Glint Berry',emoji:['🌱','🌿','✨'], grow:120, sell:4400,   cost:2800,  rarity:'legendary'},
+  gomu:    { name:'Gum-Gum Berry',   emoji:['🌱','🌿','🍬'], grow:125, sell:4700,   cost:3000,  rarity:'legendary'},
+  goro:    { name:'Rumble-Rumble Berry',emoji:['🌱','🌿','⚡'], grow:150, sell:94000,  cost:60000, rarity:'mythic'   },
+  mera:    { name:'Flame-Flame Berry',emoji:['🌱','🌿','🔥'], grow:155, sell:110000, cost:70000, rarity:'mythic'   },
 };
 // Livestock: buy an animal onto an empty plot; it produces on a cycle forever.
 const ANIMALS = {
@@ -725,7 +732,7 @@ const RARITIES = {
 };
 const RARITY_ORDER=['common','rare','epic','legendary','mythic'];
 // presentational order for the seed shop
-const SEED_ORDER=['strawberry','turnip','tomato','potato','sweetpotato','mushroom','carrot','cauliflower','onion','pepper','peas','corn','cucumber','lemon','pumpkin','garlic','eggplant','avocado','cherry','watermelon','melon','peach','pineapple','passionfruit','grape','kiwi','orange','mango','starfruit','rumblemelon','moonberry','coconut','follower','saturnfruit','cloudberry','candy','westdragon','eastdragon'];
+const SEED_ORDER=['strawberry','turnip','tomato','potato','sweetpotato','mushroom','carrot','cauliflower','onion','pepper','peas','corn','cucumber','lemon','pumpkin','garlic','eggplant','avocado','cherry','watermelon','melon','peach','pineapple','passionfruit','grape','kiwi','hie','hana','orange','mango','starfruit','rumblemelon','moonberry','pika','gomu','coconut','follower','saturnfruit','cloudberry','candy','westdragon','goro','mera','eastdragon'];
 const ROLL_COST=25;
 const INIT_GRID=4; // 4x4
 
@@ -950,9 +957,10 @@ const SHOP_RATE={ // exact Blox Fruits dealer stock chances
   strawberry:1.00, turnip:0.90, tomato:0.90, potato:0.90, sweetpotato:0.80, mushroom:0.86, carrot:0.87, cauliflower:0.84,
   onion:0.74, pepper:0.78, peas:0.72, corn:0.70, cucumber:0.68, lemon:0.66, pumpkin:0.66, garlic:0.65,
   eggplant:0.60, orange:0.63, avocado:0.55, cherry:0.48, watermelon:0.60, melon:0.58, peach:0.52,
-  pineapple:0.42, grape:0.39, passionfruit:0.42, kiwi:0.44, mango:0.33, starfruit:0.35, rumblemelon:0.26,
+  pineapple:0.42, grape:0.39, passionfruit:0.42, kiwi:0.44, hie:0.40, hana:0.38, mango:0.33, starfruit:0.35, rumblemelon:0.26,
+  pika:0.22, gomu:0.20,
   moonberry:0.28, coconut:0.30, follower:0.30, saturnfruit:0.24,
-  candy:0.10, cloudberry:0.001, westdragon:0.001, eastdragon:0.001,
+  candy:0.10, cloudberry:0.001, westdragon:0.001, eastdragon:0.001, goro:0.001, mera:0.001,
 };
 const SHOP_AUTO_MS=420000, SHOP_MANUAL_MS=30000; // auto every 7min (one restock per season), manual 30s cd
 function inStock(k){ return !S.shopStock || S.shopStock[k]!==false; }
