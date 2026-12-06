@@ -406,6 +406,7 @@
   .nicktag{position:absolute; top:-16px; left:50%; transform:translateX(-50%); background:#fff; border:1px solid #c9a06a; border-radius:8px; padding:0 7px; font-size:11px; color:#3b2a1a; white-space:nowrap; pointer-events:none; z-index:6;}
   .recipe-row{font-size:12px; color:#3b2a1a; background:#f7efdd; border-radius:8px; padding:4px 8px; margin:4px 0;}
   .nickedit{position:absolute; top:-8px; right:-8px; font-size:11px; background:#fff; border:1px solid #c9a06a; border-radius:50%; width:22px; height:22px; cursor:pointer; line-height:1; z-index:6;}
+  .mut-badge.haki{animation:hakiglow 1.3s ease-in-out infinite;} @keyframes hakiglow{0%,100%{box-shadow:0 0 3px #7a4aff}50%{box-shadow:0 0 10px #9a6bff}}
 </style>
 </head>
 <body>
@@ -1074,7 +1075,7 @@ function plant(idx){
   if(!hadPending) S.money-=CROPS[type].cost;
   plot.crop={type, started:Date.now(), grew:parseInt(CROPS[type].grow*1000), watered:false, ready:false, stage:0, growAt:Date.now(), mut:null};
   S.plants=(S.plants||0)+1; // 🏆 achievement counter
-  const mutA=rollMutation();
+  const mutA=rollMutation(type);
   if(mutA){ plot.crop.mut=mutA; const names=mutA.map(k=>MUTATIONS[k].emoji+' '+MUTATIONS[k].name).join(' + '); log('🌱 The '+CROPS[type].name.toLowerCase()+' sprouted with '+names+'!'); }
   sndPlant();
   // ready timestamp recomputed dynamically via started+grew
@@ -2224,6 +2225,7 @@ function plainValue(it){
   const pmuts = it.mut ? mutsOf(it) : [];
   if(pmuts.includes('giant')) s=Math.round(s*1.5);
   if(pmuts.includes('golden')) s=Math.round(s*2.5);
+  if(pmuts.includes('haki')) s=Math.round(s*3.5); // ⚫ Haki — One Piece devil fruits only
   if(pmuts.includes('rainbow')) s=Math.round(s*4);
   return s;
 }
@@ -2611,31 +2613,35 @@ const MUTATIONS={
   rainy:{ name:'Rain-Lover', emoji:'💧', desc:'+25% speed on rainy days & never dry', weight:20 },
   golden:{name:'Golden',     emoji:'👑', desc:'+150% sell price',         weight:5 },
   rainbow:{name:'Rainbow',    emoji:'🌈', desc:'+300% sell price',         weight:3 },
+  haki:  { name:'Haki',       emoji:'⚫', desc:'One Piece only: +250% sell price', weight:6 },
 };
+const DEVIL_FRUITS=['hie','hana','pika','gomu','goro','mera'];
 function mutsOf(o){ if(!o || !o.mut) return []; return Array.isArray(o.mut) ? o.mut : [o.mut]; }
-function pickTrait(){
-  const keys=Object.keys(MUTATIONS);
+function pickTrait(cType){
+  // devil fruits (One Piece) can roll Haki; other crops never can
+  const keys = DEVIL_FRUITS.includes(cType) ? Object.keys(MUTATIONS) : Object.keys(MUTATIONS).filter(k=>k!=='haki');
   const total=keys.reduce((a,k)=>a+MUTATIONS[k].weight,0);
   let r=Math.random()*total;
   for(const k of keys){ r-=MUTATIONS[k].weight; if(r<=0) return k; }
   return 'giant';
 }
-function rollMutation(){
+function rollMutation(cType){
   let chance=0.08;
   if(S.weather==='rainy') chance+=0.06; // the damp brings out weirdness
   if(S.weather==='sunny') chance+=0.03;
+  if(DEVIL_FRUITS.includes(cType)) chance+=0.04; // devil fruits hum with extra weirdness → haki
   const out=[];
-  if(Math.random()<chance) out.push(pickTrait());
+  if(Math.random()<chance) out.push(pickTrait(cType));
   if(out.length && Math.random()<0.35){ // lucky double-mutation (no dupes)
-    let t2=pickTrait(), tries=0;
-    while(t2===out[0] && tries++<4) t2=pickTrait();
+    let t2=pickTrait(cType), tries=0;
+    while(t2===out[0] && tries++<4) t2=pickTrait(cType);
     if(t2!==out[0]) out.push(t2);
   }
   return out.length ? out : null;
 }
 function mutBadge(k){
   const m=MUTATIONS[k];
-  const b=document.createElement('div'); b.className='mut-badge'+(k==='rainbow'?' rainbow':''); b.textContent=m.emoji; b.title=m.name+' mutation';
+  const b=document.createElement('div'); b.className='mut-badge'+(k==='rainbow'?' rainbow':(k==='haki'?' haki':'')); b.textContent=m.emoji; b.title=m.name+' mutation';
   return b;
 }
 
