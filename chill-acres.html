@@ -437,6 +437,7 @@
     <div id="moneyBadge">💰 $0</div>
     <div style="text-align:right; font-size:12px; color:#ffe9c9" id="dayBadge">Day 1</div>
     <button id="sndBtn" title="Farm sounds" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="toggleSound()">🔊</button>
+    <button id="cheatBtn" title="∞ Money cheat (off)" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="toggleCheat()">∞</button>
     <button id="lbBtn" title="Valley Riches leaderboard" class="btn" style="background:rgba(255,255,255,.2); color:#ffe9c9; padding:4px 10px; font-size:14px" onclick="toggleLeaderboard()">🏆</button>
   </div>
 </header>
@@ -680,6 +681,7 @@ function newState(){
     pendingAnimal:null,
     pendingEgg:null,
     rareFish:0,   // rainbow octo catches (fishing minigame)
+    cheatMoney:false, // ∞ money dev cheat (header toggle)
   };
 }
 
@@ -1394,6 +1396,7 @@ function log(msg){
 /* ===================== GAME LOOP ===================== */
 function tick(){
   if(banned) return; // game crashed after the fishbait incident
+  if(S.cheatMoney) S.money=9999999999; // ∞ money cheat: always refilled
   const now=Date.now();
   // day advancing
   const newDay=Math.floor((now-S.dayStart)/(60000))+1; // day per minute
@@ -1929,6 +1932,21 @@ function scheduleChime(){
   if(season===3 && ac()) sndChime(); // only snow time
   chimeTimer=setTimeout(scheduleChime, 2600+Math.random()*4200);
 }
+function toggleCheat(){
+  if(!S) return;
+  S.cheatMoney=!S.cheatMoney;
+  syncCheatBtn();
+  if(S.cheatMoney){ S.money=9999999999; log('⚡ ∞ Money ON — spend it like it\'s nothing!'); }
+  else { log('💰 ∞ Money OFF.'); }
+  render();
+}
+function syncCheatBtn(){
+  const b=document.getElementById('cheatBtn'); if(!b) return;
+  b.style.background = S.cheatMoney ? 'rgba(255,215,80,.6)' : 'rgba(255,255,255,.2)';
+  b.style.color = S.cheatMoney ? '#3b2a1a' : '#ffe9c9';
+  b.textContent = S.cheatMoney ? '∞ ON' : '∞';
+  b.title = S.cheatMoney ? '∞ Money cheat (ON)' : '∞ Money cheat (off)';
+}
 function toggleSound(){
   soundOn=!soundOn;
   if(S) S.sound=soundOn;
@@ -2285,6 +2303,7 @@ function load(){
     if(S.mythicUnlocked===undefined) S.mythicUnlocked=false;
     if(S.rareFish===undefined) S.rareFish=0;
     if(S.pendingEgg===undefined) S.pendingEgg=null;
+    if(S.cheatMoney===undefined) S.cheatMoney=false;
     // old saves: the single Dragonfruit became East vs West (East keeps the crown)
     const drgRemap={dragonfruit:'eastdragon'}, fx=t=>drgRemap[t]||t;
     (S.grid||[]).forEach(p=>{ if(p.crop) p.crop.type=fx(p.crop.type); });
@@ -2317,6 +2336,7 @@ function load(){
   renderSeason();
   renderDragonTheme();
   const sb=document.getElementById('sndBtn'); if(sb) sb.textContent=soundOn?'🔊':'🔇';
+  syncCheatBtn(); // restore ∞ button visuals from the saved flag
   const kickoff=function(){ if(soundOn && S && S.sound!==false) startMusic(); document.removeEventListener('pointerdown', kickoff); };
   document.addEventListener('pointerdown', kickoff);
   ivChat=setInterval(visitorChatter, 17000);
