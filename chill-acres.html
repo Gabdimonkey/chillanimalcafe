@@ -376,6 +376,20 @@
   #nightTint .stars{position:absolute; inset:0; font-size:14px; letter-spacing:4px; opacity:0; transition:opacity 2.2s linear;}
   body.night #nightTint{opacity:1;} body.night #nightTint .moon{display:block;} body.night #nightTint .stars{opacity:.85;}
   @keyframes moonfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(9px)}}
+  #magicFriend{position:fixed; z-index:3; font-size:34px; line-height:1; filter:drop-shadow(0 3px 3px rgba(0,0,0,.22)); user-select:none; pointer-events:none; transition:left .35s ease;}
+  #magicFriend .pbubble{position:absolute; top:-30px; left:50%; transform:translateX(-50%); background:#fff; border:2px solid #d6a7e6; border-radius:10px; padding:2px 9px; font-size:13px; white-space:nowrap; box-shadow:0 2px 6px rgba(0,0,0,.2); color:#6a3f8f; pointer-events:none; z-index:4;}
+  #scratchOverlay{position:fixed; inset:0; z-index:120; background:rgba(20,10,40,.6); display:none; align-items:center; justify-content:center;}
+  #scratchOverlay.on{display:flex;}
+  .scratch-card{background:linear-gradient(180deg,#fdf6e3,#f3e2bf); border:3px solid #c9a06a; border-radius:18px; padding:20px 24px; text-align:center; color:#3b2a1a; max-width:340px; box-shadow:0 10px 40px rgba(0,0,0,.45);}
+  .stile{width:80px; height:80px; font-size:15px; border-radius:14px; margin:0 6px; cursor:pointer; position:relative; background:linear-gradient(160deg,#ffd7a8,#e8a05e); border:2px solid #c9762f; box-shadow:inset 0 -4px 0 rgba(0,0,0,.12);}
+  .stile .big{font-size:26px; display:block;}
+  .stile.done{cursor:default; background:linear-gradient(160deg,#b6efb0,#7cd46f); box-shadow:none;}
+  .stile span.dim{display:block; font-size:11px; color:#5a3413; margin-top:2px;}
+  .trophy{display:inline-flex; flex-direction:column; align-items:center; width:88px; margin:6px; padding:8px 4px; border-radius:12px; background:#fff7e6; border:2px solid #d8b879;}
+  .trophy .t-emoji{font-size:26px;}
+  .trophy .t-name{font-size:11px; color:#3b2a1a; margin-top:2px; text-align:center; min-height:26px;}
+  .trophy.locked{filter:grayscale(1) brightness(.78); background:#efe7da; border-color:#cfc0a6;}
+  .trophy.locked .t-name{color:#9a8a6f;}
 </style>
 </head>
 <body>
@@ -425,6 +439,14 @@
     <div class="gacha-foot" id="gachaFoot"></div>
   </div>
 </div>
+<div id="scratchOverlay">
+  <div class="scratch-card">
+    <div style="font-size:22px" id="scratchTitle">🎟️ Daily Scratch</div>
+    <div style="font-size:13px;color:#7c5a33;margin:6px 0 14px" id="scratchMsg">Tap each tile to scratch it!</div>
+    <div id="scratchTiles" style="display:flex;justify-content:center"></div>
+    <button class="btn wood" onclick="closeScratch()" style="margin-top:16px">🎟️ Close</button>
+  </div>
+</div>
 <div id="cafeStand" aria-hidden="true">
   <div class="roof"><div class="lampbar"></div></div>
   <div class="sign">🍓 Fruit Café</div>
@@ -450,6 +472,7 @@
   <div id="reelGauge"><div class="rzone"></div><div class="rmark"></div></div>
 </div>
 <div id="pet" title="Bingo the farm dog - tap to pet him">🐕</div>
+<div id="magicFriend" title="Cappy the Capybara - he brings little surprises">🦫</div>
 <header>
   <h1><span class="leaf">🐾</span> Chill Animal Cafe (ALPHA)</h1>
   <div style="display:flex;align-items:center;gap:10px">
@@ -528,6 +551,19 @@
         <button class="btn" id="bookBtn" onclick="readBook()">📖 Read a Funny Book 🌙</button>
         <div id="bookStatus" style="font-size:11px;color:#8a6f4f;margin-top:6px"></div>
       </div>
+    </div>
+
+    <div class="section" id="scratchSection">
+      <h3>🎟️ Daily Scratch Ticket <span style="font-size:11px;color:#8a6f4f">free once a day</span></h3>
+      <div class="item">
+        <div class="info"><b>🎟️ Lucky Scratch</b><small>tap 3 tiles — win cash, rare seeds, or a free roll</small></div>
+        <button class="btn" id="ticketBtn" onclick="scratchTicket()">🎟️ Free Daily Scratch!</button>
+      </div>
+    </div>
+
+    <div class="section" id="trophySection">
+      <h3>🏆 Trophy Shelf <span style="font-size:11px;color:#8a6f4f">milestones you've earned</span></h3>
+      <div id="trophyShelf" style="text-align:center"></div>
     </div>
 
     <div class="section">
@@ -729,6 +765,9 @@ function newState(){
     goldenHour:false,  // ✨ daily surprise: café ×2
     instantBloom:false, // ⚡ daily surprise: crops 4.5× faster
     bookBuff:false,     // 📖 read a funny book at night → +70% growth till dawn
+    ticketDay:-1,   // 🎟️ last day the scratch ticket was used (-1 = fresh)
+    trophies:[],    // 🏆 unlocked milestone keys
+    harvests:0, catches:0, booksRead:0, // 🏆 counters
   };
 }
 
@@ -850,6 +889,8 @@ function updateShopUI(){
   renderSeedList();
   renderDecorList();
   renderBookUI();
+  renderScratchUI();
+  renderTrophies();
   renderBag();
   renderLastRoll();
   renderCounter();
@@ -959,6 +1000,7 @@ function harvest(idx){
   const hmuts=mutsOf(crop);
   S.stock.push({kind:'crop', type:crop.type, mut:hmuts.length?hmuts:null});
   plot.crop=null;
+  S.harvests=(S.harvests||0)+1; // 🏆 trophy counter
   log(hmuts.length
     ? '🧺 Prepped a '+hmuts.map(k=>MUTATIONS[k].emoji+' '+MUTATIONS[k].name).join(' + ')+' '+CROPS[crop.type].name+' and set it on the café counter!'
     : '🧺 Prepped a '+CROPS[crop.type].name+' and set it on the café counter.');
@@ -1278,6 +1320,7 @@ function crashBan(){
   if(ivPet) clearInterval(ivPet);
   if(ivChat) clearInterval(ivChat);
   if(ivCust) clearInterval(ivCust);
+  if(ivFriend) clearInterval(ivFriend);
   try{ if(reelTimer) clearInterval(reelTimer); if(reelMissTimer) clearTimeout(reelMissTimer); }catch(e){}
   stopMusic(); // hush the chill
   try{ localStorage.removeItem('chillacres'); }catch(e){} // you're banned — fresh start
@@ -1396,6 +1439,7 @@ function readBook(){
   if(!isNight){ log('🌙 Nobody\'s around at night — wait for nightfall to grab a book.'); return; }
   if(S.bookBuff){ log('📖 You already read tonight — the crops are still giggling.'); return; }
   S.bookBuff=true;
+  S.booksRead=(S.booksRead||0)+1; // 🏆 trophy counter
   const b=FUNNY_BOOKS[Math.floor(Math.random()*FUNNY_BOOKS.length)];
   log('📖 You read "'+b+'" by lantern light — the crops giggle and grow faster (+60%) until dawn!');
   const sp=document.getElementById('bookSpeech'); if(sp) sp.textContent='"'+b+'" hee hee hee…';
@@ -1411,6 +1455,115 @@ function renderBookUI(){
   else { btn.disabled=false; btn.textContent='📖 Read a Funny Book (+70% grow)!'; }
   if(st){ st.textContent = S.bookBuff ? 'Crops are giggle-growing ~+70% until dawn! ✨'
     : (isNight ? 'It\'s night! The bookshelf is open. 🌙' : 'Daytime — the book waits for nightfall. 🌙'); }
+}
+/* ---- 🎟️ Daily Scratch Ticket ---- */
+let ticketPrizes=null;
+function rollPrize(){
+  const r=Math.random();
+  if(r<0.55) return {k:'cash', v:40+Math.floor(Math.random()*361)};
+  if(r<0.25){ const pool=SEED_ORDER.filter(k=>CROPS[k].rarity==='rare'||CROPS[k].rarity==='legendary'); return {k:'seed', v:pool[Math.floor(Math.random()*pool.length)]}; }
+  if(r<0.92) return {k:'roll'};
+  return {k:'jack', v:600+Math.floor(Math.random()*2401)};
+}
+function scratchTicket(){
+  if(S.ticketDay===S.day){ kNotify('You already scratched today — come back tomorrow!'); return; }
+  ticketPrizes=[rollPrize(),rollPrize(),rollPrize()];
+  S.ticketDay=S.day;
+  const ov=document.getElementById('scratchOverlay'); ov.classList.add('on');
+  const grid=document.getElementById('scratchTiles'); grid.innerHTML='';
+  ticketPrizes.forEach((pr,i)=>{
+    const b=document.createElement('button'); b.className='stile'; b.setAttribute('data-i',i);
+    b.innerHTML='<span class="big">🎟️</span><span class="dim">tap!</span>';
+    b.onclick=()=>scratchReveal(i,b,pr);
+    grid.appendChild(b);
+  });
+  document.getElementById('scratchMsg').textContent='Scratch all three — free money today!';
+  log('🎟️ You grab the daily scratch ticket — tap all 3 tiles!');
+  render();
+}
+function scratchReveal(i,b,pr){
+  if(b.classList.contains('done')) return;
+  b.classList.add('done');
+  let label;
+  if(pr.k==='cash'){ S.money+=pr.v; S.totalEarned+=pr.v; label='💰 $'+pr.v; }
+  else if(pr.k==='seed'){ S.bag.push(pr.v); label='🌱 '+CROPS[pr.v].emoji[2]+' seed!'; }
+  else if(pr.k==='roll'){ S.freeRolls++; label='🎲 FREE ROLL!'; }
+  else { S.money+=pr.v; S.totalEarned+=pr.v; label='💎 JACKPOT +$'+pr.v+'!'; sndJackpot(); confettiBurst('💎💰✨',16); }
+  b.innerHTML=label+'<span class="dim">'+['I','II','III'][i]+'</span>';
+  if(pr.k!=='cash' && pr.k!=='jack') tone(880,880,0.1,0.08,'sine'); else tone(660,660,0.1,0.08,'sine');
+  if(ticketPrizes.every((p,j)=>gridTile(j).classList.contains('done'))){
+    document.getElementById('scratchMsg').textContent='All scratched! Come back tomorrow 🎟️';
+    setTimeout(()=>closeScratch(),1500);
+  }
+  render();
+}
+function gridTile(i){ return document.querySelectorAll('#scratchTiles .stile')[i]; }
+function closeScratch(){ document.getElementById('scratchOverlay').classList.remove('on'); }
+function renderScratchUI(){
+  const btn=document.getElementById('ticketBtn'); if(!btn) return;
+  const spent=S.ticketDay===S.day;
+  btn.disabled=spent;
+  btn.textContent = spent ? '🎟️ Scratching done — tomorrow!' : '🎟️ Free Daily Scratch!';
+}
+/* ---- 🦫 Magic Friend (Cappy) ---- */
+let magicFriend=null, ivFriend=null;
+function initMagicFriend(){
+  const el=document.getElementById('magicFriend'); if(!el) return;
+  magicFriend={ el, x:Math.round(window.innerWidth*0.6), vx:-1, bottom:150, giftCd:Date.now()+12000+Math.random()*8000 };
+}
+function moveFriend(){
+  if(!magicFriend) return;
+  const W=window.innerWidth;
+  let nx=magicFriend.x + magicFriend.vx*28;
+  if(nx<520 || nx>W-150){ magicFriend.vx*=-1; nx=Math.max(520,Math.min(W-150,nx)); }
+  magicFriend.x=nx;
+  magicFriend.bottom=Math.max(120,Math.min(200, magicFriend.bottom+(Math.random()-.5)*5));
+  const el=magicFriend.el;
+  el.style.left=nx+'px'; el.style.bottom=magicFriend.bottom+'px';
+  el.style.transform='scaleX('+(magicFriend.vx<0?1:-1)+')';
+}
+function friendBubble(el,t){ const b=document.createElement('div'); b.className='pbubble'; b.textContent=t; el.appendChild(b); setTimeout(()=>b.remove(),1500); }
+function friendGift(now){
+  if(!magicFriend || now<magicFriend.giftCd) return;
+  magicFriend.giftCd=now+26000+Math.random()*18000; // every 26-44s
+  const el=magicFriend.el, r=Math.random();
+  if(r<0.60){ const c=30+Math.floor(Math.random()*121); S.money+=c; S.totalEarned+=c; friendBubble(el,'🎁 +$'+c); log('🦫 Cappy waddles over with a shiny gift (+$'+c+').'); }
+  else if(r<0.85){ const pool=SEED_ORDER.filter(k=>CROPS[k].rarity==='rare'||CROPS[k].rarity==='legendary'); const s=pool[Math.floor(Math.random()*pool.length)]; S.bag.push(s); friendBubble(el,'🌱 '+CROPS[s].emoji[2]+' seed!'); log('🦫 Cappy brought a '+CROPS[s].name+' seed — into your 🎒 Bag!'); }
+  else if(r<0.95){ S.freeRolls++; friendBubble(el,'🎲 FREE ROLL!'); log('🦫 Cappy snuck you a free seed roll! 🎲'); }
+  else { confettiBurst('🎊🦫❤️',12); friendBubble(el,'splish splash!'); log('🦫 Cappy splashed in the pond and kicked up confetti!'); }
+  sndCoin(); render();
+}
+/* ---- 🏆 Trophy Shelf ---- */
+const TROPHIES=[
+  {key:'firstHarvest', name:'First Harvest', emoji:'🌾', desc:'Harvest your first crop', check:s=>(s.harvests||0)>=1},
+  {key:'greenThumb', name:'Green Thumb', emoji:'🪴', desc:'Harvest 25 crops', check:s=>(s.harvests||0)>=25},
+  {key:'millionaire', name:'Early Millionaire', emoji:'💰', desc:'Earn $1,000,000 in total', check:s=>(s.totalEarned||0)>=1000000},
+  {key:'gambler', name:'Seed Gambler', emoji:'🎲', desc:'Roll the seed gacha 10 times', check:s=>(s.rolls||0)>=10},
+  {key:'angler', name:'Rainbow Angler', emoji:'🐙', desc:'Catch a rainbow octopus', check:s=>(s.rareFish||0)>=1},
+  {key:'rancher', name:'Certified Rancher', emoji:'🐄', desc:'Reach level 6', check:s=>(s.level||1)>=6},
+  {key:'detective', name:'Robber Nemesis', emoji:'🕵️', desc:'Catch Rocco the robber', check:s=>(s.catches||0)>=1},
+  {key:'bookworm', name:'Night Owl Reader', emoji:'📖', desc:'Read a funny book at night', check:s=>(s.booksRead||0)>=1},
+  {key:'megaFan', name:'MEGA Collector', emoji:'💎', desc:'Pull any MEGA seed', check:s=>MEGA_POOL.includes(s.lastRoll)||(s.bag||[]).some(k=>MEGA_POOL.includes(k))},
+  {key:'decoJoe', name:'Full Decor', emoji:'🎪', desc:'Own every decoration', check:s=>(s.decor||[]).length>=4},
+];
+function checkTrophies(){
+  if(!S.trophies) S.trophies=[];
+  TROPHIES.forEach(t=>{
+    if(S.trophies.includes(t.key) || !t.check(S)) return;
+    S.trophies.push(t.key);
+    log('🏆 Trophy unlocked: '+t.emoji+' '+t.name+'!');
+    confettiBurst('🏆✨🎉',10); sndJackpot(); render();
+  });
+}
+function renderTrophies(){
+  const el=document.getElementById('trophyShelf'); if(!el) return; el.innerHTML='';
+  TROPHIES.forEach(t=>{
+    const got=S.trophies.includes(t.key);
+    const d=document.createElement('div'); d.className='trophy'+(got?'':' locked');
+    d.title=t.desc;
+    d.innerHTML='<div class="t-emoji">'+(got?t.emoji:'🔒')+'</div><div class="t-name">'+(got?t.name:'???')+'</div>';
+    el.appendChild(d);
+  });
 }
 const DECORS={
   windmill:{ name:'Windmill',    emoji:'🌀', cost:500,  pos:{left:'7%',   bottom:'330px'}, cls:'windmill', note:'spins in the breeze' },
@@ -1629,6 +1782,8 @@ function tick(){
   updateWeather(now);
   petDig(now);
   checkRestock(now);
+  friendGift(now);
+  checkTrophies();
   checkMythicUnlock();
   // mark ready
   S.grid.forEach(plot=>{
@@ -1986,6 +2141,7 @@ function catchRobber(byGuard){
   // return the goods to the counter
   S.stock.push(item);
   S.freeRolls++;
+  S.catches=(S.catches||0)+1; // 🏆 trophy counter
   const label = item.kind==='produce' ? ANIMALS[item.type].produce : CROPS[item.type].name;
   log(byGuard
     ? '👮 Your Security Guard got '+label+' back onto the counter — and Rocco bribed you with a free seed roll!'
@@ -2535,6 +2691,11 @@ function load(){
     if(S.goldenHour===undefined) S.goldenHour=false;
     if(S.instantBloom===undefined) S.instantBloom=false;
     if(S.bookBuff===undefined) S.bookBuff=false;
+    if(S.ticketDay===undefined) S.ticketDay=-1;
+    if(!Array.isArray(S.trophies)) S.trophies=[];
+    if(S.harvests===undefined) S.harvests=0;
+    if(S.catches===undefined) S.catches=0;
+    if(S.booksRead===undefined) S.booksRead=0;
     // old saves: the single Dragonfruit became East vs West (East keeps the crown)
     const drgRemap={dragonfruit:'eastdragon'}, fx=t=>drgRemap[t]||t;
     (S.grid||[]).forEach(p=>{ if(p.crop) p.crop.type=fx(p.crop.type); });
@@ -2563,6 +2724,8 @@ function load(){
   ivMoveV=setInterval(moveVisitors, 950);
   initPet();
   ivPet=setInterval(movePet, 900);
+  initMagicFriend();
+  ivFriend=setInterval(moveFriend, 900);
   renderWeather();
   renderSeason();
   renderDragonTheme();
