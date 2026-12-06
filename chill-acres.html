@@ -356,6 +356,21 @@
   /* floating reward text */
   .float{position:absolute; font-weight:800; font-size:16px; color:#2e7d32; pointer-events:none; animation:floatUp 1.2s ease-out forwards; text-shadow:0 1px 2px rgba(255,255,255,.8); z-index:7; white-space:nowrap;}
   @keyframes floatUp{0%{opacity:0; transform:translateY(6px)}15%{opacity:1}100%{opacity:0; transform:translateY(-30px)}}
+  #burstFx{position:fixed; inset:0; pointer-events:none; z-index:70; overflow:hidden;}
+  .coinp{position:absolute; font-size:21px; animation:coinUp 1.15s ease-out forwards; will-change:transform,opacity;}
+  @keyframes coinUp{0%{transform:translate(0,0) scale(1); opacity:1} 100%{transform:translate(var(--dx),-95px) scale(.55); opacity:0}}
+  .conf{position:absolute; font-size:26px; animation:confFall 2.6s ease-in forwards; top:-6%; will-change:transform,opacity;}
+  @keyframes confFall{0%{transform:translateY(0) rotate(0); opacity:1} 100%{transform:translateY(118vh) rotate(340deg); opacity:.85}}
+  .decor{position:fixed; z-index:0; pointer-events:none; filter:drop-shadow(0 3px 4px rgba(0,0,0,.25)); font-size:46px; line-height:1; user-select:none;}
+  .decor small{display:block; font-size:11px; color:#6d4a26; text-align:center; text-shadow:0 1px 0 #fff;}
+  .decor.windmill{animation:dspin 6s linear infinite;} .decor.swing{animation:dswing 2.6s ease-in-out infinite;}
+  .decor.fountain{animation:dbob 1.8s ease-in-out infinite;} .decor.gnome{animation:dwiggle 3.4s ease-in-out infinite;}
+  @keyframes dspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  @keyframes dswing{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+  @keyframes dbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  @keyframes dwiggle{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+  .megacell .reel-emoji{animation:megapulse 1.1s ease-in-out infinite;}
+  @keyframes megapulse{0%,100%{filter:drop-shadow(0 0 2px #ffd75e)}50%{filter:drop-shadow(0 0 12px #ffd75e)}}
 </style>
 </head>
 <body>
@@ -458,6 +473,7 @@
       <div class="npc">
         <div class="npc-bubble" id="gusSpeech">"Heya! Buy a seed or roll the dice — lucky digs, eh?"</div>
         <button class="btn roll" id="rollBtn" onclick="rollSeed()">🎲 Roll a Random Seed · $25</button>
+        <button class="btn roll" id="megaBtn" onclick="rollMega()" style="margin-top:6px">💎 MEGA Roll · $1,000,000</button>
         <div id="lastRoll" class="lastroll"></div>
       </div>
       <div class="section" id="bagSection" style="display:none">
@@ -492,6 +508,11 @@
         <div class="info"><b>Expand Farm</b><small>unlock adjacent plots</small></div>
         <button class="btn wood" id="buyLandBtn">$40 · +1 plot</button>
       </div>
+    </div>
+
+    <div class="section" id="decorSection">
+      <h3>🎪 Decor <span style="font-size:11px;color:#8a6f4f">for the vibes</span></h3>
+      <div id="decorList"></div>
     </div>
 
     <div class="section">
@@ -584,6 +605,12 @@ const CROPS = {
   eastdragon:{name:'East Dragon',     emoji:['🌱','🌿','🐉'], grow:160, sell:98400, cost:82000, rarity:'mythic'   },
   westdragon:{name:'West Dragon',     emoji:['🌱','🌿','🐲'], grow:150, sell:70800, cost:59000, rarity:'mythic'   },
   saturnfruit:{name:'Saturnfruit',   emoji:['🌱','🌿','🪐'], grow:145, sell:15600, cost:13000, rarity:'legendary'},
+  // ---- 💎 MEGA Gacha exclusives ---- (never in the shop / normal roll — only the $1M MEGA machine)
+  megasun:   { name:'Solarberry',     emoji:['🌱','🌿','☀️'], grow:130, sell:120000,  cost:0, rarity:'mega'},
+  galaxymelon:{name:'Galaxy Melon',   emoji:['🌱','🌿','🌠'], grow:150, sell:250000,  cost:0, rarity:'mega'},
+  prismfruit:{ name:'Prism Bloom',    emoji:['🌱','🌿','🌈'], grow:140, sell:500000,  cost:0, rarity:'mega'},
+  unifruit:  { name:'Unicorn Fruit',  emoji:['🌱','🌿','🦄'], grow:160, sell:800000,  cost:0, rarity:'mega'},
+  megadragon:{ name:'Mega Dragon Fruit',emoji:['🌱','🌿','🐉'],grow:170, sell:1500000, cost:0, rarity:'mega'},
 };
 // Livestock: buy an animal onto an empty plot; it produces on a cycle forever.
 const ANIMALS = {
@@ -634,6 +661,7 @@ const RARITIES = {
   epic:     { label:'Epic',     color:'#a45ee0', weight:15 },
   legendary:{ label:'Legendary',color:'#e0a45e', weight:8 },
   mythic:   { label:'Mythic',   color:'#e05e9c', weight:5 },
+  mega:     { label:'MEGA',     color:'#ffd75e', weight:0 }, // 💎 MEGA Gacha exclusives — weight 0 keeps them out of the normal roll
 };
 const RARITY_ORDER=['common','rare','epic','legendary','mythic'];
 // presentational order for the seed shop
@@ -682,6 +710,9 @@ function newState(){
     pendingEgg:null,
     rareFish:0,   // rainbow octo catches (fishing minigame)
     cheatMoney:false, // ∞ money dev cheat (header toggle)
+    decor:[],     // 🎪 owned decorations
+    goldenHour:false,  // ✨ daily surprise: café ×2
+    instantBloom:false, // ⚡ daily surprise: crops 4.5× faster
   };
 }
 
@@ -798,7 +829,10 @@ function updateShopUI(){
   document.getElementById('buyGuardBtn').textContent = S.hasGuard?'✔ On duty':'$600';
   const rollBtn=document.getElementById('rollBtn');
   if(rollBtn){ rollBtn.disabled = rolling || S.money<rollCost(); rollBtn.textContent='🎲 Roll a Random Seed · $'+rollCost(); }
+  const megaBtn=document.getElementById('megaBtn');
+  if(megaBtn){ megaBtn.disabled = rolling || S.money<MEGA_COST; megaBtn.textContent='💎 MEGA Roll · $'+MEGA_COST.toLocaleString(); }
   renderSeedList();
+  renderDecorList();
   renderBag();
   renderLastRoll();
   renderCounter();
@@ -1044,6 +1078,7 @@ function rollSeed(){
   document.getElementById('gachaFoot').textContent= useFree ? 'Free roll from Rocco — no charge!' : 'Spending $'+rc+'…';
   document.getElementById('gachaBtn').style.display='none';
   gusSay("Spin spin spin… c'mon, gimme a good one!");
+  const badge=document.querySelector('.g-badge'); if(badge) badge.textContent='Farmer Gus · Seed Roll';
   let i=0;
   const N=22;
   (function step(){
@@ -1248,6 +1283,138 @@ function crashBan(){
   document.body.appendChild(sc);
 }
 
+/* ===================== FUN SYSTEMS (money rain, MEGA gacha, decor, daily surprises) ===================== */
+let lastSeenMoney=null, lastCoinSnd=0, burstFx=null;
+function fxLayer(){ if(!burstFx){ burstFx=document.createElement('div'); burstFx.id='burstFx'; document.body.appendChild(burstFx); } return burstFx; }
+function sndCoin(){ const t=performance.now(); if(t-lastCoinSnd<380) return; lastCoinSnd=t; tone(1244,1244,0.06,0.06,'square'); setTimeout(()=>tone(1864,1864,0.09,0.06,'square'),70); }
+function coinsBurst(delta){
+  const n=Math.min(14,Math.max(3,Math.round(Math.sqrt(Math.max(1,delta)/6))));
+  const mb=document.getElementById('moneyBadge'); let x=innerWidth/2, y=32;
+  if(mb){ const r=mb.getBoundingClientRect(); x=r.left+r.width/2; y=r.top+r.height/2; }
+  const layer=fxLayer();
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div'); c.className='coinp'; c.textContent=(i%3===0)?'💰':'🪙';
+    c.style.left=(x-20+Math.random()*40)+'px'; c.style.top=(y-8+Math.random()*16)+'px';
+    c.style.setProperty('--dx',(Math.random()*60-30)+'px');
+    layer.appendChild(c); setTimeout(()=>c.remove(),1250);
+  }
+}
+function confettiBurst(emojis, n){
+  const layer=fxLayer();
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div'); c.className='conf';
+    c.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    c.style.left=(Math.random()*100)+'vw';
+    c.style.animationDelay=(Math.random()*0.7)+'s';
+    layer.appendChild(c); setTimeout(()=>c.remove(),3600);
+  }
+}
+const MEGA_COST=1000000;
+const MEGA_POOL=['megasun','galaxymelon','prismfruit','unifruit','megadragon'];
+function rollMega(){
+  if(rolling) return;
+  if(S.money<MEGA_COST){ log('💎 The MEGA machine needs $1,000,000. Get grinding!'); return; }
+  S.money-=MEGA_COST;
+  S.rolls++;
+  rolling=true;
+  const type=MEGA_POOL[Math.floor(Math.random()*MEGA_POOL.length)]; const c=CROPS[type];
+  rollResult=type;
+  const ov=document.getElementById('gachaOverlay');
+  const box=document.getElementById('gachaBox');
+  const badge=document.querySelector('.g-badge'); if(badge) badge.textContent='Farmer Gus · 💎 MEGA Roll';
+  ov.classList.add('on');
+  box.classList.remove('reveal'); box.classList.add('spin');
+  box.style.borderColor='#ffd75e'; box.style.boxShadow='0 0 90px rgba(255,215,94,.85)';
+  initReel();
+  document.getElementById('gachaRarity').textContent='';
+  document.getElementById('gachaName').textContent='Rolling…';
+  document.getElementById('gachaFoot').textContent='Spending $1,000,000…';
+  document.getElementById('gachaBtn').style.display='none';
+  gusSay("MEGA MEGA MEGA — worth every golden penny!");
+  let i=0;
+  const N=22;
+  (function step(){
+    conveyorStep();
+    if(++i>=N){ clearTimeout(reelTimeout); reelTimeout=null; revealOverlayMega(type,c); return; }
+    let delay=50;
+    if(i>N-7) delay = 50 + (i-(N-7))*26;
+    reelTimeout=setTimeout(step, delay);
+  })();
+}
+function revealOverlayMega(type,c){
+  const rr=RARITIES[c.rarity];
+  const box=document.getElementById('gachaBox');
+  box.classList.remove('spin'); box.classList.add('reveal');
+  box.style.borderColor=rr.color; box.style.boxShadow='0 0 70px '+rr.color;
+  revealReel(type,c);
+  const landed=document.querySelector('#gachaStrip .reel-emoji');
+  if(landed){ landed.classList.add('glitch'); setTimeout(()=>landed.classList.remove('glitch'),620); }
+  const fl=document.getElementById('rarityFlash');
+  if(fl){ fl.style.setProperty('--burst', rr.color); fl.classList.add('on'); setTimeout(()=>fl.classList.remove('on'),800); }
+  const rEl=document.getElementById('gachaRarity');
+  rEl.textContent=rr.label; rEl.style.color=rr.color;
+  document.getElementById('gachaName').textContent=c.name+' 💎';
+  S.bag.push(type); S.lastRoll=type;
+  document.getElementById('gachaFoot').textContent='💎 MEGA '+c.name+' seed is yours! (in 🎒 Bag)';
+  document.getElementById('gachaBtn').style.display='block';
+  sndJackpot(); confettiBurst('💎✨🌟🌈',14);
+  log('💎 MEGA pull: '+c.name+' seed — straight to your 🎒 Seed Bag!');
+  render();
+}
+const DECORS={
+  windmill:{ name:'Windmill',    emoji:'🌀', cost:500,  pos:{left:'7%',   bottom:'330px'}, cls:'windmill', note:'spins in the breeze' },
+  swing:   { name:'Garden Swing',emoji:'🪑', cost:800,  pos:{left:'2.5%',  bottom:'205px'}, cls:'swing',    note:'rocks gently' },
+  fountain:{ name:'Fountain',    emoji:'⛲', cost:1200, pos:{right:'5%',   bottom:'240px'}, cls:'fountain', note:'bubbles all day' },
+  gnome:   { name:'Garden Gnome',emoji:'🧙', cost:300,  pos:{right:'6%',   bottom:'130px'}, cls:'gnome',    note:'watches the crops' },
+};
+function buyDecor(k){
+  const d=DECORS[k]; if(!d) return;
+  if(S.decor.includes(k)){ log('🏡 You already own the '+d.name+'.'); return; }
+  if(S.money<d.cost){ log('💸 Not enough money for the '+d.name+'.'); return; }
+  S.money-=d.cost;
+  S.decor.push(k);
+  renderDecors();
+  log('🎪 Bought the '+d.emoji+' '+d.name+' — it '+d.note+'!');
+  render();
+}
+function renderDecorList(){
+  const el=document.getElementById('decorList'); if(!el) return; el.innerHTML='';
+  Object.keys(DECORS).forEach(k=>{
+    const d=DECORS[k], own=S.decor.includes(k);
+    const it=document.createElement('div'); it.className='item';
+    it.innerHTML='<div class="info"><b>'+d.emoji+' '+d.name+'</b><small>'+d.note+'</small></div>'
+      +(own?'<button class="btn" disabled style="filter:grayscale(.7)">✓ Owned</button>'
+           :'<button class="btn" onclick="buyDecor(\''+k+'\')">$'+d.cost+'</button>');
+    el.appendChild(it);
+  });
+}
+function renderDecors(){
+  if(!S || !S.decor) return;
+  document.querySelectorAll('.decor').forEach(d=>d.remove());
+  S.decor.forEach(k=>{
+    const d=DECORS[k]; if(!d) return;
+    const el=document.createElement('div');
+    el.className='decor '+d.cls;
+    if(d.pos.left) el.style.left=d.pos.left;
+    if(d.pos.right) el.style.right=d.pos.right;
+    el.style.bottom=d.pos.bottom;
+    el.innerHTML=d.emoji+'<small>'+d.name+'</small>';
+    document.body.appendChild(el);
+  });
+}
+function dailySurprise(){
+  const r=Math.random();
+  if(r<0.30){ confettiBurst('🎊🎉🌈🪄✨🥳',18); log('🎉 Surprise! Confetti rain over the whole farm!'); }
+  else if(r<0.50){
+    const leg=SEED_ORDER.filter(k=>CROPS[k].rarity==='legendary');
+    if(leg.length){ const t=leg[Math.floor(Math.random()*leg.length)]; S.bag.push(t); log('🎁 Daily surprise: a free '+CROPS[t].name+' legendary seed landed in your 🎒 Bag!'); }
+    else { confettiBurst('🌼🌸',10); log('🌼 A little flower shower brightens the day.'); }
+  }
+  else if(r<0.70){ S.goldenHour=true; log('✨ Golden Hour! Café prices are ×2 for this whole day.'); }
+  else if(r<0.85){ S.instantBloom=true; log('⚡ Instant Bloom day — every crop grows 4.5× faster today!'); render(); }
+  else { confettiBurst('🦋🌼🌸',12); log('🦋 A butterfly swarm drifts by. Pretty!'); }
+  render();
+}
 function renderLivestock(){
   const el=document.getElementById('livestockList'); if(!el) return; el.innerHTML='';
   // EGG purchases (gacha gambles: hatch onto an empty plot) — premium first
@@ -1398,9 +1565,12 @@ function tick(){
   if(banned) return; // game crashed after the fishbait incident
   if(S.cheatMoney) S.money=9999999999; // ∞ money cheat: always refilled
   const now=Date.now();
+  // 💰 money rain: any income since last tick floats golden coins + cha-ching
+  if(lastSeenMoney!==null && S.money>lastSeenMoney){ coinsBurst(S.money-lastSeenMoney); sndCoin(); }
+  lastSeenMoney=S.money;
   // day advancing
   const newDay=Math.floor((now-S.dayStart)/(60000))+1; // day per minute
-  if(newDay>S.day){ S.day=newDay; log('🌅 Day '+S.day); renderSeason(); }
+  if(newDay>S.day){ S.day=newDay; S.goldenHour=false; S.instantBloom=false; log('🌅 Day '+S.day); renderSeason(); dailySurprise(); }
   updateWeather(now);
   petDig(now);
   checkRestock(now);
@@ -1594,7 +1764,7 @@ function plainValue(it){
   return s;
 }
 function incomeMult(){ let m=1; if(S.hasOven) m*=1.25; if(S.hasPremium) m*=1.10; return m; }
-function cafeValue(it){ return Math.round(plainValue(it)*CAFE_MARKUP*incomeMult()); }
+function cafeValue(it){ return Math.round(plainValue(it)*CAFE_MARKUP*incomeMult()*(S.goldenHour?2:1)); }
 
 /* ---- LEVELS ---- */
 const LEVEL_UNLOCKS=[
@@ -2006,6 +2176,7 @@ function effGrow(plot){
   if(muts.includes('swift')) m*=1.2;
   if(muts.includes('sunny') && S.weather==='sunny') m*=1.25;
   if(muts.includes('rainy') && S.weather==='rainy') m*=1.25;
+  if(S.instantBloom) m*=4.5; // ⚡ Instant Bloom day
   return base / m;
 }
 function updateWeather(now){
@@ -2304,6 +2475,9 @@ function load(){
     if(S.rareFish===undefined) S.rareFish=0;
     if(S.pendingEgg===undefined) S.pendingEgg=null;
     if(S.cheatMoney===undefined) S.cheatMoney=false;
+    if(!Array.isArray(S.decor)) S.decor=[];
+    if(S.goldenHour===undefined) S.goldenHour=false;
+    if(S.instantBloom===undefined) S.instantBloom=false;
     // old saves: the single Dragonfruit became East vs West (East keeps the crown)
     const drgRemap={dragonfruit:'eastdragon'}, fx=t=>drgRemap[t]||t;
     (S.grid||[]).forEach(p=>{ if(p.crop) p.crop.type=fx(p.crop.type); });
@@ -2337,6 +2511,9 @@ function load(){
   renderDragonTheme();
   const sb=document.getElementById('sndBtn'); if(sb) sb.textContent=soundOn?'🔊':'🔇';
   syncCheatBtn(); // restore ∞ button visuals from the saved flag
+  renderDecors();  // place owned decorations in the scene
+  renderDecorList();
+  lastSeenMoney=S.money; // don't rain money on first tick
   const kickoff=function(){ if(soundOn && S && S.sound!==false) startMusic(); document.removeEventListener('pointerdown', kickoff); };
   document.addEventListener('pointerdown', kickoff);
   ivChat=setInterval(visitorChatter, 17000);
