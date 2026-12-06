@@ -419,6 +419,12 @@
   .plot:hover .crop{filter:brightness(1.06);}
   #dayBadge{transition:color .3s;}
   .levelup-pulse{animation:lvlPulse .5s ease;} @keyframes lvlPulse{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+  /* ---- theme cosmetics (recolor the whole farm) ---- */
+  body[data-theme="peach"]{--sky:#ffdbe9;--grass:#e8b7c6;--soil:#d99a6b;--soil-dark:#b57745;--wood:#c98a5e;--wood-dark:#9f6a40;--panel:#fff1f5;--ink:#6b3a45;}
+  body[data-theme="lemonade"]{--sky:#fff3b8;--grass:#d8e66a;--soil:#e0b74a;--soil-dark:#b58f33;--wood:#d9a848;--wood-dark:#b3832f;--panel:#fffbe6;--ink:#5a4a16;}
+  body[data-theme="frost"]{--sky:#dff0ff;--grass:#cfe8f7;--soil:#98c4de;--soil-dark:#6fa6c4;--wood:#a8cfdf;--wood-dark:#7fa9ba;--panel:#eef7ff;--ink:#264b5e;}
+  body[data-theme="midnight"]{--sky:#14142e;--grass:#27485a;--soil:#3a3050;--soil-dark:#241f38;--wood:#5a4a6b;--wood-dark:#3f334d;--panel:#2e2a45;--ink:#e8e4ff;}
+  body[data-theme="emerald"]{--sky:#cdeee0;--grass:#3fae6b;--soil:#4c7a52;--soil-dark:#37603e;--wood:#6fb06f;--wood-dark:#4c8a52;--panel:#eff9ef;--ink:#20402a;}
 </style>
 </head>
 <body>
@@ -616,6 +622,11 @@
       <div id="meadowGrid" style="display:inline-block"></div>
       <div style="font-size:12px;color:#7c5a33;margin-top:8px" id="meadowInfo"></div>
       <div style="margin-top:6px"><button class="btn" onclick="meadowClear()">💨 Clear meadow</button></div>
+    </div>
+
+    <div class="section" id="cosmeticSection">
+      <h3>🎀 Cosmetic Shop <span style="font-size:11px;color:#8a6f4f">make it pretty your way</span></h3>
+      <div id="cosmeticList"></div>
     </div>
 
     <div class="section">
@@ -865,6 +876,8 @@ function newState(){
     nicks:{},         // 🏷️ animal nicknames (by plot index)
     recipes:{},       // 🍸 invented original café recipes
     canvas:Array(24).fill(null), // 🌾 craft-a-meadow (6x4)
+    theme:'classic', ownedThemes:['classic'], // 🎀 cosmetic themes
+    petSkin:'dog', petSkins:['dog'],          // 🎀 pet skins
   };
 }
 
@@ -1007,6 +1020,7 @@ function updateShopUI(){
   renderFarmTitle();
   renderMixLab();
   renderMeadow();
+  renderCosmetics();
   renderBag();
   renderLastRoll();
   renderCounter();
@@ -1808,6 +1822,65 @@ function showJoke(){
   const j=JOKES[Math.floor(Math.random()*JOKES.length)];
   log('😂 '+j);
   const b=document.getElementById('jokeBtn'); if(b) floatText(b,'😂');
+}
+/* ============ 🎀 Cosmetics: themes + pet skins ============ */
+const THEMES={
+  classic:  {name:'Classic Meadow', cost:0,    swatch:['#bfe3ff','#7bc86b','#8b5a2b']},
+  peach:    {name:'Peach Grove',    cost:3000, swatch:['#ffdbe9','#e8b7c6','#d99a6b']},
+  lemonade: {name:'Lemonade',       cost:4000, swatch:['#fff3b8','#d8e66a','#e0b74a']},
+  frost:    {name:'Frost',          cost:5000, swatch:['#dff0ff','#cfe8f7','#98c4de']},
+  emerald:  {name:'Emerald',        cost:6000, swatch:['#cdeee0','#3fae6b','#4c7a52']},
+  midnight: {name:'Midnight Bloom', cost:8000, swatch:['#14142e','#27485a','#3a3050']},
+};
+const PETS={dog:'🐕', poodle:'🐩', retriever:'🦮', terrier:'🐕🦺'};
+const PET_COST={poodle:800, retriever:900, terrier:1000};
+function applyTheme(){ document.body.setAttribute('data-theme', S.theme||'classic'); }
+function buyTheme(k){
+  const t=THEMES[k]; if(!t || !S) return;
+  if(!(S.ownedThemes||[]).includes(k)){
+    if(S.money<t.cost){ log('💸 Not enough money for the '+t.name+' theme.'); return; }
+    S.money-=t.cost; S.ownedThemes.push(k); log('🛍️ Bought the '+t.name+' theme!'); sndCoin();
+  }
+  S.theme=k; applyTheme(); render();
+}
+function buyPet(k){
+  if(!S || !PETS[k]) return;
+  if(!(S.petSkins||[]).includes(k)){
+    const c=PET_COST[k]||800;
+    if(S.money<c){ log('💸 Not enough money for that Bingo skin.'); return; }
+    S.money-=c; S.petSkins.push(k); log('🛍️ Bought the Bingo '+k+' skin!'); sndCoin();
+  }
+  S.petSkin=k;
+  if(petDog && petDog.el) petDog.el.textContent=PETS[k];
+  else { const e=document.getElementById('pet'); if(e) e.textContent=PETS[k]; }
+  render();
+}
+function renderCosmetics(){
+  if(!S) return;
+  applyTheme();
+  const pe=document.getElementById('pet'); if(pe){ pe.textContent = PETS[S.petSkin]||'🐕'; }
+  const el=document.getElementById('cosmeticList'); if(!el) return;
+  el.innerHTML='';
+  const th=document.createElement('div'); th.style.cssText='font-size:12px;color:#7c5a33;margin:4px 0'; th.textContent='🎨 Recolor the whole farm:'; el.appendChild(th);
+  Object.keys(THEMES).forEach(k=>{
+    const t=THEMES[k], owned=(S.ownedThemes||[]).includes(k), active=S.theme===k;
+    const it=document.createElement('div'); it.className='item';
+    it.innerHTML='<div class="info"><b>'+t.swatch.map(c=>'<span style="display:inline-block;width:13px;height:13px;border-radius:4px;background:'+c+';border:1px solid #999;margin-right:2px"></span>').join('')+' '+t.name+'</b><small>'+(active?'currently applied':(owned?'owned — tap to switch':'one-time recolor'))+'</small></div>'
+      +(active?'<button class="btn wood" disabled>✓ Active</button>'
+      :(owned?'<button class="btn" onclick="buyTheme(\''+k+'\')">Use</button>'
+             :'<button class="btn" onclick="buyTheme(\''+k+'\')">$'+t.cost+'</button>'));
+    el.appendChild(it);
+  });
+  const ph=document.createElement('div'); ph.style.cssText='font-size:12px;color:#7c5a33;margin:8px 0 4px'; ph.textContent='🐕 Bingo — pet skins:'; el.appendChild(ph);
+  Object.keys(PETS).forEach(k=>{
+    const owned=(S.petSkins||[]).includes(k), active=S.petSkin===k;
+    const it=document.createElement('div'); it.className='item';
+    it.innerHTML='<div class="info"><b style="font-size:20px">'+PETS[k]+'</b><small>'+(k==='dog'?'good boy':'a very good boy')+'</small></div>'
+      +(active?'<button class="btn wood" disabled>✓ Active</button>'
+      :(owned?'<button class="btn" onclick="buyPet(\''+k+'\')">Use</button>'
+             :'<button class="btn" onclick="buyPet(\''+k+'\')">$'+(PET_COST[k]||800)+'</button>'));
+    el.appendChild(it);
+  });
 }
 function zoroLostDay(){
   // 🗡️ 1-in-100,000 daily luck: Zoro "isn't lost" and you win the lotto.
@@ -3052,6 +3125,10 @@ function load(){
     if(!S.nicks || typeof S.nicks!=='object') S.nicks={};
     if(!S.recipes || typeof S.recipes!=='object') S.recipes={};
     if(!Array.isArray(S.canvas)) S.canvas=Array(24).fill(null);
+    if(S.theme===undefined) S.theme='classic';
+    if(!Array.isArray(S.ownedThemes)) S.ownedThemes=['classic'];
+    if(S.petSkin===undefined) S.petSkin='dog';
+    if(!Array.isArray(S.petSkins)) S.petSkins=['dog'];
     // old saves: the single Dragonfruit became East vs West (East keeps the crown)
     const drgRemap={dragonfruit:'eastdragon'}, fx=t=>drgRemap[t]||t;
     (S.grid||[]).forEach(p=>{ if(p.crop) p.crop.type=fx(p.crop.type); });
