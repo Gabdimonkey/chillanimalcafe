@@ -407,6 +407,15 @@
   .recipe-row{font-size:12px; color:#3b2a1a; background:#f7efdd; border-radius:8px; padding:4px 8px; margin:4px 0;}
   .nickedit{position:absolute; top:-8px; right:-8px; font-size:11px; background:#fff; border:1px solid #c9a06a; border-radius:50%; width:22px; height:22px; cursor:pointer; line-height:1; z-index:6;}
   .mut-badge.haki{animation:hakiglow 1.3s ease-in-out infinite;} @keyframes hakiglow{0%,100%{box-shadow:0 0 3px #7a4aff}50%{box-shadow:0 0 10px #9a6bff}}
+  #moneyBadge{transition:transform .08s ease;}
+  #moneyBadge.bump{animation:moneybump .32s ease;}
+  @keyframes moneybump{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+  .btn:active{transform:scale(.96); filter:brightness(.95);}
+  .plot:hover{transform:translateY(-2px); box-shadow:inset 0 -6px 0 var(--soil-dark), 0 4px 12px rgba(0,0,0,.28);}
+  .plot:active{transform:scale(.97);}
+  .plot:hover .crop{filter:brightness(1.06);}
+  #dayBadge{transition:color .3s;}
+  .levelup-pulse{animation:lvlPulse .5s ease;} @keyframes lvlPulse{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -950,8 +959,22 @@ function isDry(plot){
   return pct>0.7 && !plot.crop.watered;
 }
 
+let moneyShown=null;
+function updateMoneyBadge(){
+  const el=document.getElementById('moneyBadge'); if(!el) return;
+  const t=Math.max(0,S.money);
+  if(moneyShown===null) moneyShown=t;
+  const _n=Date.now();
+  if(t>moneyShown && !el._bump && _n-(el._bumpAt||0)>450){ el._bump=true; el._bumpAt=_n; el.classList.add('bump'); setTimeout(()=>{ el.classList.remove('bump'); el._bump=false; },320); }
+  if(moneyShown!==t){
+    moneyShown += Math.max(1,Math.ceil((t-moneyShown)*0.25));
+    if(Math.abs(t-moneyShown)<=1) moneyShown=t;
+    el.textContent='💰 $'+Math.floor(moneyShown);
+    if(moneyShown!==t) requestAnimationFrame(updateMoneyBadge);
+  }
+}
 function updateShopUI(){
-  document.getElementById('moneyBadge').textContent='💰 $'+S.money;
+  updateMoneyBadge();
   document.getElementById('dayBadge').textContent='Day '+S.day+' · Lv '+S.level;
   const xpN=xpNeeded(S.level);
   document.getElementById('dayBadge').title='XP: '+S.xp+'/'+xpN;
@@ -2249,6 +2272,8 @@ function gainXp(n){
     S.xp-=xpNeeded(S.level);
     S.level++;
     const unlock=LEVEL_UNLOCKS.find(u=>u.lvl===S.level);
+    confettiBurst('🎉⬆️✨🌟',18); try{ sndJackpot(); }catch(e){}
+    const db=document.getElementById('dayBadge'); if(db){ db.classList.add('levelup-pulse'); setTimeout(()=>db.classList.remove('levelup-pulse'),550); }
     log('⬆️ Level up! You reached Lv '+S.level+'!'+(unlock?(' Unlocked: '+unlock.emoji+' '+unlock.name+' ('+unlock.desc+').'):''));
     render();
   }
