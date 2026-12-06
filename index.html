@@ -371,6 +371,11 @@
   @keyframes dwiggle{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
   .megacell .reel-emoji{animation:megapulse 1.1s ease-in-out infinite;}
   @keyframes megapulse{0%,100%{filter:drop-shadow(0 0 2px #ffd75e)}50%{filter:drop-shadow(0 0 12px #ffd75e)}}
+  #nightTint{position:fixed; inset:0; pointer-events:none; z-index:0; background:radial-gradient(ellipse at 72% 16%, rgba(56,44,140,.42), rgba(8,8,34,.82)); opacity:0; transition:opacity 2.2s linear;}
+  #nightTint .moon{position:absolute; top:30px; right:130px; font-size:52px; display:none; filter:drop-shadow(0 0 16px #fffbe0); animation:moonfloat 7s ease-in-out infinite;}
+  #nightTint .stars{position:absolute; inset:0; font-size:14px; letter-spacing:4px; opacity:0; transition:opacity 2.2s linear;}
+  body.night #nightTint{opacity:1;} body.night #nightTint .moon{display:block;} body.night #nightTint .stars{opacity:.85;}
+  @keyframes moonfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(9px)}}
 </style>
 </head>
 <body>
@@ -397,6 +402,7 @@
   <div id="seasonDeco">🌷 🌼 🌺</div>
   <div id="dragonDeco"></div>
 </div>
+<div id="nightTint" aria-hidden="true"><div class="stars">✦  ✧  ✦  ✧  ✦</div><div class="moon">🌙</div></div>
 <div id="rain" aria-hidden="true"></div>
 <div class="visitors" aria-hidden="true" id="visitors">
   <div class="visitor">🐰</div>
@@ -513,6 +519,15 @@
     <div class="section" id="decorSection">
       <h3>🎪 Decor <span style="font-size:11px;color:#8a6f4f">for the vibes</span></h3>
       <div id="decorList"></div>
+    </div>
+
+    <div class="section" id="bookSection">
+      <h3>📚 Bedtime Books <span style="font-size:11px;color:#8a6f4f">read at night → crops grow faster</span></h3>
+      <div class="npc">
+        <div class="npc-bubble" id="bookSpeech">"A good laugh is the best crop tonic." — Grandpa Sprout</div>
+        <button class="btn" id="bookBtn" onclick="readBook()">📖 Read a Funny Book 🌙</button>
+        <div id="bookStatus" style="font-size:11px;color:#8a6f4f;margin-top:6px"></div>
+      </div>
     </div>
 
     <div class="section">
@@ -713,6 +728,7 @@ function newState(){
     decor:[],     // 🎪 owned decorations
     goldenHour:false,  // ✨ daily surprise: café ×2
     instantBloom:false, // ⚡ daily surprise: crops 4.5× faster
+    bookBuff:false,     // 📖 read a funny book at night → +70% growth till dawn
   };
 }
 
@@ -833,6 +849,7 @@ function updateShopUI(){
   if(megaBtn){ megaBtn.disabled = rolling || S.money<MEGA_COST; megaBtn.textContent='💎 MEGA Roll · $'+MEGA_COST.toLocaleString(); }
   renderSeedList();
   renderDecorList();
+  renderBookUI();
   renderBag();
   renderLastRoll();
   renderCounter();
@@ -1361,6 +1378,40 @@ function revealOverlayMega(type,c){
   log('💎 MEGA pull: '+c.name+' seed — straight to your 🎒 Seed Bag!');
   render();
 }
+/* ---- 📚 Bedtime books: read one at night → crops grow faster till dawn ---- */
+const EVERY_DAY_MS=60000, NIGHT_START=0.65; // a day is 60s; the last 35% is night
+let isNight=false;
+const FUNNY_BOOKS=[
+  "The Very Hungry Caterpillar's Extreme Diet",
+  "How to Hug a Goat (and Not Get Kicked)",
+  "Planting for Dummies, Featuring You",
+  "The Case of the Disappearing Turnip",
+  "101 Ways to Talk to a Chicken",
+  "Squash: A Love Story",
+  "The Cloudberry Conspiracy",
+  "Why Trees Judge You Silently",
+];
+function nightPhase(now){ const p=((now-(S&&S.dayStart?S.dayStart:0))%EVERY_DAY_MS)/EVERY_DAY_MS; return p>=NIGHT_START; }
+function readBook(){
+  if(!isNight){ log('🌙 Nobody\'s around at night — wait for nightfall to grab a book.'); return; }
+  if(S.bookBuff){ log('📖 You already read tonight — the crops are still giggling.'); return; }
+  S.bookBuff=true;
+  const b=FUNNY_BOOKS[Math.floor(Math.random()*FUNNY_BOOKS.length)];
+  log('📖 You read "'+b+'" by lantern light — the crops giggle and grow faster (+60%) until dawn!');
+  const sp=document.getElementById('bookSpeech'); if(sp) sp.textContent='"'+b+'" hee hee hee…';
+  confettiBurst('✨🌟😄',10);
+  tone(660,660,0.12,0.08,'sine'); setTimeout(()=>tone(880,880,0.16,0.08,'sine'),130);
+  render();
+}
+function renderBookUI(){
+  const btn=document.getElementById('bookBtn'), st=document.getElementById('bookStatus');
+  if(!btn) return;
+  if(S.bookBuff){ btn.disabled=true; btn.textContent='📖 Read tonight ✓ (+70% grow)'; }
+  else if(!isNight){ btn.disabled=true; btn.textContent='📖 Read a Funny Book 🌙'; }
+  else { btn.disabled=false; btn.textContent='📖 Read a Funny Book (+70% grow)!'; }
+  if(st){ st.textContent = S.bookBuff ? 'Crops are giggle-growing ~+70% until dawn! ✨'
+    : (isNight ? 'It\'s night! The bookshelf is open. 🌙' : 'Daytime — the book waits for nightfall. 🌙'); }
+}
 const DECORS={
   windmill:{ name:'Windmill',    emoji:'🌀', cost:500,  pos:{left:'7%',   bottom:'330px'}, cls:'windmill', note:'spins in the breeze' },
   swing:   { name:'Garden Swing',emoji:'🪑', cost:800,  pos:{left:'2.5%',  bottom:'205px'}, cls:'swing',    note:'rocks gently' },
@@ -1568,9 +1619,13 @@ function tick(){
   // 💰 money rain: any income since last tick floats golden coins + cha-ching
   if(lastSeenMoney!==null && S.money>lastSeenMoney){ coinsBurst(S.money-lastSeenMoney); sndCoin(); }
   lastSeenMoney=S.money;
+  // 🌙 night cycle: the last 35% of each day is nighttime (books open, sky darkens)
+  const _night=nightPhase(now);
+  if(_night!==isNight){ isNight=_night; if(isNight) log('🌙 Night falls — perfect for reading a funny book. 📖'); }
+  document.body.classList.toggle('night',isNight);
   // day advancing
   const newDay=Math.floor((now-S.dayStart)/(60000))+1; // day per minute
-  if(newDay>S.day){ S.day=newDay; S.goldenHour=false; S.instantBloom=false; log('🌅 Day '+S.day); renderSeason(); dailySurprise(); }
+  if(newDay>S.day){ S.day=newDay; S.goldenHour=false; S.instantBloom=false; S.bookBuff=false; log('🌅 Day '+S.day); renderSeason(); dailySurprise(); }
   updateWeather(now);
   petDig(now);
   checkRestock(now);
@@ -2177,6 +2232,7 @@ function effGrow(plot){
   if(muts.includes('sunny') && S.weather==='sunny') m*=1.25;
   if(muts.includes('rainy') && S.weather==='rainy') m*=1.25;
   if(S.instantBloom) m*=4.5; // ⚡ Instant Bloom day
+  if(S.bookBuff) m*=1.7; // 📖 read a funny book at night
   return base / m;
 }
 function updateWeather(now){
@@ -2478,6 +2534,7 @@ function load(){
     if(!Array.isArray(S.decor)) S.decor=[];
     if(S.goldenHour===undefined) S.goldenHour=false;
     if(S.instantBloom===undefined) S.instantBloom=false;
+    if(S.bookBuff===undefined) S.bookBuff=false;
     // old saves: the single Dragonfruit became East vs West (East keeps the crown)
     const drgRemap={dragonfruit:'eastdragon'}, fx=t=>drgRemap[t]||t;
     (S.grid||[]).forEach(p=>{ if(p.crop) p.crop.type=fx(p.crop.type); });
