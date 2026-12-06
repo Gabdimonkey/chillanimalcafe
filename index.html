@@ -768,6 +768,8 @@ function newState(){
     ticketDay:-1,   // 🎟️ last day the scratch ticket was used (-1 = fresh)
     trophies:[],    // 🏆 unlocked milestone keys
     harvests:0, catches:0, booksRead:0, // 🏆 counters
+    lastSeen:Date.now(), // 🛏️ for offline earnings
+    streak:0, streakDay:0, // 🔥 daily login streak
   };
 }
 
@@ -1533,6 +1535,46 @@ function friendGift(now){
   else { confettiBurst('🎊🦫❤️',12); friendBubble(el,'splish splash!'); log('🦫 Cappy splashed in the pond and kicked up confetti!'); }
   sndCoin(); render();
 }
+/* ---- 🛏️ Offline earnings + daily login streak ---- */
+let _wbHandled=false;
+function applyWelcomeBack(){
+  if(_wbHandled || !S) return; _wbHandled=true;
+  const OFF_MIN_CAP=480; // max 8h paid out
+  let eligible=0;
+  if(S.lastSeen){ const away=Math.floor((Date.now()-S.lastSeen)/60000); eligible=Math.min(Math.max(0,away), OFF_MIN_CAP); }
+  let earn=0;
+  if(eligible>=1){
+    const perMin=5+Math.floor((S.totalEarned||0)/3000); // offline rate grows with the farm
+    earn=eligible*perMin;
+    S.money+=earn; S.totalEarned+=earn;
+  }
+  // daily login streak
+  let streakTxt='';
+  if(S.streakDay!==S.day){
+    if(S.streakDay===S.day-1) S.streak=(S.streak||0)+1;
+    else if(S.day && S.day>0 && S.day>S.streakDay+1) S.streak=1;
+    else S.streak=(S.streak||0)+1;
+    if(S.day) S.streakDay=S.day;
+    streakTxt='🔥 '+S.streak+' day '+(S.streak===1?'streak!':'streak — keep it going!');
+    if(S.streak>1 && S.streak%7===0){ S.money+=200; log('🔥 '+S.streak+' day streak — bonus $200!'); }
+  }
+  save();
+  if(earn>0 || streakTxt){ showWelcomeBack(eligible, earn, streakTxt); }
+  else { log('👋 Welcome back! Your farm missed you.'); }
+}
+function showWelcomeBack(min, earn, streak){
+  const ov=document.createElement('div'); ov.id='welcomeOverlay';
+  ov.style.cssText='position:fixed;inset:0;z-index:150;background:rgba(20,10,40,.6);display:flex;align-items:center;justify-content:center;';
+  ov.innerHTML='<div class="scratch-card" style="max-width:360px">'
+    +'<div style="font-size:26px">🛏️👋</div>'
+    +'<div style="font-size:18px;font-weight:800;margin:6px 0 2px">Welcome back to the farm!</div>'
+    +(earn>0?('<div style="font-size:13px;color:#7c5a33;margin:8px 0 2px">While you were away ('+min+' min) your crops kept working.</div><div style="font-size:22px;font-weight:800;color:#2e7d32">💰 +$'+earn+'</div>'):'')
+    +(streak?('<div style="font-size:13px;color:#8a5a1a;margin:8px 0 0">'+streak+'</div>'):'')
+    +'<button class="btn wood" onclick="closeWelcome()" style="margin-top:14px">Back to farming 🧑‍🌾</button>'
+    +'</div>';
+  document.body.appendChild(ov);
+}
+function closeWelcome(){ const o=document.getElementById('welcomeOverlay'); if(o) o.remove(); }
 /* ---- 🏆 Trophy Shelf ---- */
 const TROPHIES=[
   {key:'firstHarvest', name:'First Harvest', emoji:'🌾', desc:'Harvest your first crop', check:s=>(s.harvests||0)>=1},
@@ -2666,7 +2708,7 @@ function endFish(f,missMsg){
 }
 
 /* ===================== SAVE/LOAD ===================== */
-function save(){ try{localStorage.setItem('chillacres',JSON.stringify(S));}catch(e){} }
+function save(){ S.lastSeen=Date.now(); try{localStorage.setItem('chillacres',JSON.stringify(S));}catch(e){} }
 function load(){
   try{ const raw=localStorage.getItem('chillacres'); if(raw){ S=JSON.parse(raw);
     if(!Array.isArray(S.stock)) S.stock=[];
@@ -2696,6 +2738,9 @@ function load(){
     if(S.harvests===undefined) S.harvests=0;
     if(S.catches===undefined) S.catches=0;
     if(S.booksRead===undefined) S.booksRead=0;
+    if(!S.lastSeen) S.lastSeen=Date.now();
+    if(S.streak===undefined) S.streak=0;
+    if(S.streakDay===undefined) S.streakDay=0;
     // old saves: the single Dragonfruit became East vs West (East keeps the crown)
     const drgRemap={dragonfruit:'eastdragon'}, fx=t=>drgRemap[t]||t;
     (S.grid||[]).forEach(p=>{ if(p.crop) p.crop.type=fx(p.crop.type); });
@@ -2717,6 +2762,7 @@ function load(){
   } else {
     log('👋 Welcome back! Day '+S.day+'. '+S.unlocked+' plots unlocked.');
   }
+  applyWelcomeBack(); // 🛏️ offline earnings + daily streak
   // wire land button (uses function) & pending seed click
   document.getElementById('buyLandBtn').onclick=buyLand;
   const pondEl=document.getElementById('pond'); if(pondEl) pondEl.onclick=fishPond;
