@@ -699,8 +699,22 @@ const ANIMALS = {
   // LEGACY (no longer in the Monkey Egg odds, kept so old saves that hatched them render) — do not re-add to EGGS.monkey.odds
   monkeyhear:{   name:'Hear-No-Evil',   emoji:'🙉',   produce:'muffled bananas',produceEmoji:'🍌', every:120, sell:4000, cost:0, lvl:1, eggOnly:true, rr:'epic', col:'#a45ee0' },
   monkeysee:{    name:'See-No-Evil',    emoji:'🙈',   produce:'hidden bananas', produceEmoji:'🍌', every:120, sell:4000, cost:0, lvl:1, eggOnly:true, rr:'epic', col:'#a45ee0' },
-  monkeyspeak:{  name:'Speak-No-Evil',  emoji:'🙊',   produce:'quiet bananas',  produceEmoji:'🍌', every:120, sell:4000, cost:0, lvl:1, eggOnly:true, rr:'epic', col:'#a45ee0' },
-};
+  monkeyspeak:{ name:'Speak-No-Evil',  emoji:'🙊',   produce:'quiet bananas',  produceEmoji:'🍌', every:120, sell:4000, cost:0, lvl:1, eggOnly:true, rr:'epic', col:'#a45ee0' },
+   // ---- One Piece Egg (Straw Hat crew) ----
+   chopper:{ name:'Chopper',  emoji:'🦌', produce:'Rumble Balls',     produceEmoji:'🫧', every:40,  sell:200,   cost:0, lvl:1, eggOnly:true, rr:'rare',      col:'#5b8def' },
+   usopp:  { name:'Usopp',    emoji:'🎯', produce:'sniper seeds',     produceEmoji:'🌰', every:50,  sell:300,   cost:0, lvl:1, eggOnly:true, rr:'rare',      col:'#5b8def' },
+   nami:   { name:'Nami',     emoji:'🍊', produce:'treasure',         produceEmoji:'💰', every:80,  sell:1500,  cost:0, lvl:1, eggOnly:true, rr:'epic',      col:'#a45ee0' },
+   sanji:  { name:'Sanji',    emoji:'🍳', produce:'grand cuisines',   produceEmoji:'🍛', every:90,  sell:2200,  cost:0, lvl:1, eggOnly:true, rr:'epic',      col:'#a45ee0' },
+   zoro:   { name:'Zoro',     emoji:'🗡️', produce:'three-sword style',produceEmoji:'⚔️', every:140, sell:12000, cost:0, lvl:1, eggOnly:true, rr:'legendary', col:'#e0a45e' },
+   luffy:  { name:'Luffy',    emoji:'👒', produce:'gear 5',           produceEmoji:'⚡', every:200, sell:120000,cost:0, lvl:1, eggOnly:true, rr:'mythic',    col:'#e05e9c' },
+   // ---- Demon Slayer Egg (Hashiras & friends) ----
+   zenitsu:{ name:'Zenitsu',  emoji:'⚡', produce:'thunder breathing',produceEmoji:'⚡', every:45,  sell:250,   cost:0, lvl:1, eggOnly:true, rr:'rare',      col:'#5b8def' },
+   inosuke:{ name:'Inosuke',  emoji:'🐗', produce:'furious charges',  produceEmoji:'🌪️', every:55,  sell:400,   cost:0, lvl:1, eggOnly:true, rr:'rare',      col:'#5b8def' },
+   shinobu:{ name:'Shinobu',  emoji:'🦋', produce:'butterfly dance',  produceEmoji:'🌸', every:85,  sell:1800,  cost:0, lvl:1, eggOnly:true, rr:'epic',      col:'#a45ee0' },
+   nezuko: { name:'Nezuko',   emoji:'🎀', produce:'protection',       produceEmoji:'🎍', every:90,  sell:2400,  cost:0, lvl:1, eggOnly:true, rr:'epic',      col:'#a45ee0' },
+   rengoku:{ name:'Rengoku',  emoji:'🔥', produce:'flame breathing',  produceEmoji:'🔥', every:150, sell:15000, cost:0, lvl:1, eggOnly:true, rr:'legendary', col:'#e0a45e' },
+   muzan:  { name:'Muzan',    emoji:'👹', produce:'demonic essence',  produceEmoji:'🩸', every:220, sell:200000,cost:0, lvl:1, eggOnly:true, rr:'mythic',    col:'#e05e9c' },
+ };
 // EGGS: buy → incubate on an empty plot → tap to hatch. Odds ordered highest→lowest.
 // Creature STATS live in ANIMALS (eggOnly:true) — don't duplicate them here.
 const EGGS={
@@ -719,6 +733,24 @@ const EGGS={
       {t:'monkeyking',  w:12},
       {t:'monkeytitan', w: 5},
       {t:'monkeygod',   w: 1},
+    ] },
+  onepiece:{ name:'One Piece Egg', emoji:'🥚🏴', cost:150000, hatch:80000, // go go Straw Hats!
+    odds:[
+      {t:'chopper',w:30},
+      {t:'usopp',  w:25},
+      {t:'nami',   w:18},
+      {t:'sanji',  w:15},
+      {t:'zoro',   w: 8},
+      {t:'luffy',  w: 4},
+    ] },
+  demon:  { name:'Demon Slayer Egg', emoji:'🥚⚔️', cost:200000, hatch:85000, // set your heart ablaze!
+    odds:[
+      {t:'zenitsu',w:30},
+      {t:'inosuke',w:25},
+      {t:'shinobu',w:18},
+      {t:'nezuko', w:17},
+      {t:'rengoku',w: 8},
+      {t:'muzan',  w: 2},
     ] },
 };
 // Rarity tiers: label, color stamp, and weight used by the NPC seed roll.
